@@ -1,0 +1,9 @@
+{
+  "name": "a2a_4x2_linkfail",
+  "topology": "configs/topologies/leafspine_4x2.json",
+  "mode": "ecmp",
+  "workload": {"pattern": "all_to_all", "size_mb": 8},
+  "failure": {"link": ["leaf1", "spine1"], "at_s": 2.0, "restore_at_s": null, "method": "netem"},
+  "warmup_s": 1.0,
+  "timeout_s": 180
+}

@@ -1,0 +1,58 @@
+{
+  "_doc": "檔案所有權（docs/collaboration.md 第 1 節）。由上往下比對，第一條符合的規則生效。owner: A/B/C/D/E 為角色；any = 任何角色都可以新增或修改；human = 只有人可以改，agent 不可以；none = 不可以修改或 commit。contract = 共用介面，修改要走 contract PR，reviewers 必須 review。改這個檔案要由 D review。",
+  "roles": {
+    "A": "Data plane (P4)",
+    "B": "Control plane / fast failover",
+    "C": "Workload / topology / calibration",
+    "D": "Experiments / analysis / integration",
+    "E": "Report / slides / demo"
+  },
+  "rules": [
+    {"pattern": "AGENTS.md", "owner": "human", "note": "共用規則，只有組員本人可以改"},
+    {"pattern": "CLAUDE.md", "owner": "human"},
+    {"pattern": ".gitignore", "owner": "human", "note": "漏了什麼就提醒使用者，agent 不要改"},
+    {"pattern": "third_party/*", "owner": "none", "note": "vendored，不要直接改"},
+    {"pattern": "results/README.md", "owner": "D"},
+    {"pattern": "results/*", "owner": "none", "note": "實驗輸出不 commit；報告要用的圖由 D 輸出到 docs/figures/"},
+    {"pattern": "run/*", "owner": "none"},
+    {"pattern": "build/*", "owner": "none"},
+
+    {"pattern": "p4src/include/defines.p4", "owner": "A", "contract": true, "reviewers": ["B", "D"], "note": "要和 controller/constants.py 一起改"},
+    {"pattern": "p4src/include/headers.p4", "owner": "A", "contract": true, "reviewers": ["B"], "note": "probe_t 和 controller/probe.py 是同一份格式"},
+    {"pattern": "p4src/*", "owner": "A"},
+
+    {"pattern": "controller/constants.py", "owner": "B", "contract": true, "reviewers": ["A", "D"], "note": "要和 p4src/include/defines.p4 一起改"},
+    {"pattern": "controller/probe.py", "owner": "B", "contract": true, "reviewers": ["A"]},
+    {"pattern": "controller/*", "owner": "B"},
+    {"pattern": "common/bmv2_cli.py", "owner": "B"},
+
+    {"pattern": "common/topo.py", "owner": "C", "contract": true, "reviewers": ["B", "D"], "note": "所有模組都透過它讀拓樸"},
+    {"pattern": "topology/*", "owner": "C"},
+    {"pattern": "configs/topologies/*", "owner": "C"},
+    {"pattern": "workload/*", "owner": "C"},
+    {"pattern": "docs/calibration.md", "owner": "C"},
+
+    {"pattern": "experiments/configs/t[0-9][0-9]_*.json", "owner": "any", "note": "任何人都可以新增以自己任務編號開頭的實驗設定，例如 t26_ca_asym.json；別人的檔案不要改"},
+    {"pattern": "experiments/*", "owner": "D"},
+    {"pattern": "analysis/*", "owner": "D"},
+    {"pattern": "tests/test_contracts.py", "owner": "D", "contract": true, "reviewers": ["A", "B", "C"]},
+    {"pattern": "tests/test_ownership.py", "owner": "D"},
+    {"pattern": "tests/test_p4_*.py", "owner": "A"},
+    {"pattern": "tests/test_ctrl_*.py", "owner": "B"},
+    {"pattern": "tests/test_workload_*.py", "owner": "C"},
+    {"pattern": "tests/test_eval_*.py", "owner": "D"},
+    {"pattern": "tests/*", "owner": "D"},
+
+    {"pattern": "docs/interfaces.md", "owner": "D", "contract": true, "reviewers": ["A", "B", "C"], "note": "只能透過 contract PR 修改"},
+    {"pattern": "docs/report/*", "owner": "E"},
+    {"pattern": "docs/figures/*", "owner": "D", "note": "由 analysis/ 的 script 產生"},
+    {"pattern": "docs/plans/*", "owner": "D", "note": "William 的原始規劃，只加註記，不改原文"},
+    {"pattern": "docs/*", "owner": "D"},
+
+    {"pattern": "requirements.txt", "owner": "D", "contract": true, "reviewers": ["A", "B", "C", "E"], "note": "新增依賴要全組同意（AGENTS.md 第 5 節）"},
+    {"pattern": "docker/*", "owner": "D", "contract": true, "reviewers": ["A", "B", "C", "E"]},
+    {"pattern": "Makefile", "owner": "D", "contract": true, "reviewers": ["A", "B", "C"]},
+    {"pattern": "tools/*", "owner": "D"},
+    {"pattern": "*", "owner": "D", "note": "沒有列到的檔案預設歸 D，新增前先問"}
+  ]
+}
