@@ -1,0 +1,210 @@
+{
+  "name": "leafspine_4x2",
+  "num_leaves": 4,
+  "num_spines": 2,
+  "hosts_per_leaf": 2,
+  "defaults": {
+    "fabric_rate_pps": 1000,
+    "queue_depth_pkts": 64
+  },
+  "switches": {
+    "leaf1": {
+      "role": "leaf",
+      "leaf_id": 1,
+      "mac": "02:00:00:00:01:00",
+      "first_uplink_port": 3
+    },
+    "leaf2": {
+      "role": "leaf",
+      "leaf_id": 2,
+      "mac": "02:00:00:00:02:00",
+      "first_uplink_port": 3
+    },
+    "leaf3": {
+      "role": "leaf",
+      "leaf_id": 3,
+      "mac": "02:00:00:00:03:00",
+      "first_uplink_port": 3
+    },
+    "leaf4": {
+      "role": "leaf",
+      "leaf_id": 4,
+      "mac": "02:00:00:00:04:00",
+      "first_uplink_port": 3
+    },
+    "spine1": {
+      "role": "spine",
+      "spine_id": 1,
+      "mac": "02:00:00:ff:01:00"
+    },
+    "spine2": {
+      "role": "spine",
+      "spine_id": 2,
+      "mac": "02:00:00:ff:02:00"
+    }
+  },
+  "hosts": {
+    "h11": {
+      "leaf": "leaf1",
+      "port": 1,
+      "ip": "10.0.1.1",
+      "mac": "08:00:00:00:01:01",
+      "gw_ip": "10.0.1.254"
+    },
+    "h12": {
+      "leaf": "leaf1",
+      "port": 2,
+      "ip": "10.0.1.2",
+      "mac": "08:00:00:00:01:02",
+      "gw_ip": "10.0.1.254"
+    },
+    "h21": {
+      "leaf": "leaf2",
+      "port": 1,
+      "ip": "10.0.2.1",
+      "mac": "08:00:00:00:02:01",
+      "gw_ip": "10.0.2.254"
+    },
+    "h22": {
+      "leaf": "leaf2",
+      "port": 2,
+      "ip": "10.0.2.2",
+      "mac": "08:00:00:00:02:02",
+      "gw_ip": "10.0.2.254"
+    },
+    "h31": {
+      "leaf": "leaf3",
+      "port": 1,
+      "ip": "10.0.3.1",
+      "mac": "08:00:00:00:03:01",
+      "gw_ip": "10.0.3.254"
+    },
+    "h32": {
+      "leaf": "leaf3",
+      "port": 2,
+      "ip": "10.0.3.2",
+      "mac": "08:00:00:00:03:02",
+      "gw_ip": "10.0.3.254"
+    },
+    "h41": {
+      "leaf": "leaf4",
+      "port": 1,
+      "ip": "10.0.4.1",
+      "mac": "08:00:00:00:04:01",
+      "gw_ip": "10.0.4.254"
+    },
+    "h42": {
+      "leaf": "leaf4",
+      "port": 2,
+      "ip": "10.0.4.2",
+      "mac": "08:00:00:00:04:02",
+      "gw_ip": "10.0.4.254"
+    }
+  },
+  "links": [
+    {
+      "a": "h11",
+      "b": "leaf1",
+      "b_port": 1
+    },
+    {
+      "a": "h12",
+      "b": "leaf1",
+      "b_port": 2
+    },
+    {
+      "a": "h21",
+      "b": "leaf2",
+      "b_port": 1
+    },
+    {
+      "a": "h22",
+      "b": "leaf2",
+      "b_port": 2
+    },
+    {
+      "a": "h31",
+      "b": "leaf3",
+      "b_port": 1
+    },
+    {
+      "a": "h32",
+      "b": "leaf3",
+      "b_port": 2
+    },
+    {
+      "a": "h41",
+      "b": "leaf4",
+      "b_port": 1
+    },
+    {
+      "a": "h42",
+      "b": "leaf4",
+      "b_port": 2
+    },
+    {
+      "a": "leaf1",
+      "a_port": 3,
+      "b": "spine1",
+      "b_port": 1,
+      "rate_pps": 1000,
+      "delay": "0.1ms"
+    },
+    {
+      "a": "leaf1",
+      "a_port": 4,
+      "b": "spine2",
+      "b_port": 1,
+      "rate_pps": 1000,
+      "delay": "0.1ms"
+    },
+    {
+      "a": "leaf2",
+      "a_port": 3,
+      "b": "spine1",
+      "b_port": 2,
+      "rate_pps": 1000,
+      "delay": "0.1ms"
+    },
+    {
+      "a": "leaf2",
+      "a_port": 4,
+      "b": "spine2",
+      "b_port": 2,
+      "rate_pps": 1000,
+      "delay": "0.1ms"
+    },
+    {
+      "a": "leaf3",
+      "a_port": 3,
+      "b": "spine1",
+      "b_port": 3,
+      "rate_pps": 1000,
+      "delay": "0.1ms"
+    },
+    {
+      "a": "leaf3",
+      "a_port": 4,
+      "b": "spine2",
+      "b_port": 3,
+      "rate_pps": 1000,
+      "delay": "0.1ms"
+    },
+    {
+      "a": "leaf4",
+      "a_port": 3,
+      "b": "spine1",
+      "b_port": 4,
+      "rate_pps": 1000,
+      "delay": "0.1ms"
+    },
+    {
+      "a": "leaf4",
+      "a_port": 4,
+      "b": "spine2",
+      "b_port": 4,
+      "rate_pps": 1000,
+      "delay": "0.1ms"
+    }
+  ]
+}
