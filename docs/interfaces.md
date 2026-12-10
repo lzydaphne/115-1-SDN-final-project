@@ -1,0 +1,119 @@
+# 模組之間的介面約定
+
+這裡列的東西會被兩個以上的模組用到。**改任何一項都是 `⚠️ 介面變更`**：PR 描述要標出來，
+同步修改所有用到它的地方，並且讓 `make test` 通過（`tests/test_contracts.py` 會檢查一部分）。
+
+這份是**介面的單一來源**，跟程式碼一致。[plans/interfaces.md](plans/interfaces.md) 是骨架完成前的草案，
+它和這份的對應、以及哪些提案被採用，寫在那份文件裡。
+
+## 1. 命名、編號、位址
+
+| 項目 | 規則 | 例子 |
+|---|---|---|
+| leaf switch | `leaf<L>`，`leaf_id = L`（1..15） | `leaf3` |
+| spine switch | `spine<S>`，`spine_id = S`（1..8） | `spine2` |
+| host (GPU server) | `h<L><i>` | `h32` = leaf3 底下第 2 台 |
+| host IP | `10.0.L.i/32`，gateway `10.0.L.254`（static ARP 到 leaf MAC） | `10.0.3.2` |
+| host MAC | `08:00:00:00:LL:ii`（hex） | `08:00:00:00:03:02` |
+| leaf MAC | `02:00:00:00:LL:00` | |
+| spine MAC | `02:00:00:ff:SS:00` | |
+| leaf port | `1..H` 接 host；`H+S` 接 spine S；`first_uplink_port = H+1` | 4x2 拓樸：port 3→spine1、port 4→spine2 |
+| spine port | port L 接 leaf L | |
+| Mininet 介面 | `<node>-eth<port>` | `leaf1-eth3` |
+| gRPC / Thrift port | 由 `topology/network.py` 分配，寫在 `run/switches.json` | `{"leaf1": {"grpc_port": 50051, "thrift_port": 9090, "device_id": 0}}` |
+
+## 2. P4 常數（`p4src/include/defines.p4` ⇄ `controller/constants.py`）
+
+| 名稱 | 值 | 說明 |
+|---|---|---|
+| `TYPE_PROBE` | `0x0812` | probe 的 etherType |
+| `CPU_PORT` | 255 | bmv2 `--cpu-port` |
+| `ROLE_LEAF` / `ROLE_SPINE` | 1 / 2 | |
+| `LB_MODE_ECMP` / `LB_MODE_FLOWLET` / `LB_MODE_CA` | 0 / 1 / 2 | controller `--mode ecmp|flowlet|ca` |
+| `EV_*` / `NUM_EVENTS` | 0..5 / 8 | `lb_event_counter` 的 index，見第 5 節 |
+| `MCAST_GRP_UPLINKS` / `MCAST_GRP_LEAVES` | 1 / 2 | |
+| `MAX_PORTS` / `MAX_LEAVES` / `MAX_SPINES` | 32 / 16 / 8 | register 大小 |
+| `ECMP_BUCKETS` | 16 | |
+| `FLOWLET_TIMEOUT_US` / `PATH_TIMEOUT_US` | 50000 / 200000 | P4 內部參數，P4 負責人可以自己調 |
+
+## 3. P4 header
+
+```
+packet_out (controller_header): egress_port bit<9>, _pad bit<7>     # 目前 egress_port 填 0
+packet_in  (controller_header): ingress_port bit<9>, _pad bit<7>    # 保留
+probe (etherType 0x0812):       src_leaf bit<8>, hop_count bit<8>, path_util bit<32>, seq bit<32>
+```
+
+## 4. P4Runtime 表格（controller 會寫）
+
+| Table | Key | Action(params) |
+|---|---|---|
+| `MyIngress.switch_cfg` | （無，改 default action） | `set_switch_cfg(role, lb_mode, leaf_id, first_uplink_port, my_mac)` |
+| `MyIngress.ipv4_lpm` | `hdr.ipv4.dstAddr` lpm | `forward_to_host(port, host_mac)` / `forward_to_leaf(dst_leaf)` / `forward_to_port(port)` / `drop` |
+| `MyIngress.ecmp_bucket_to_port` | `meta.ecmp_bucket` exact | `set_uplink(port)` |
+
+Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 leaf port。
+
+## 5. Register / Counter（monitor 會讀，名稱就是介面）
+
+| 名稱 | 大小 | index | 內容 |
+|---|---|---|---|
+| `port_util` | MAX_PORTS | egress port | 壅塞值（目前是 queue depth） |
+| `path_util` / `path_ts` | MAX_LEAVES×MAX_SPINES | `dst_leaf*MAX_SPINES + uplink_index` | 最近一次 probe 的路徑壅塞值 / 時間 |
+| `best_hop` / `best_util` / `best_ts` | MAX_LEAVES | dst_leaf | 目前最佳 uplink port |
+| `flowlet_ts` / `flowlet_port` | FLOWLET_TABLE_SIZE | hash | flowlet 狀態 |
+| `egress_port_counter` (counter) | MAX_PORTS | egress port | packets/bytes |
+| `uplink_choice_counter` (counter) | MAX_PORTS | 被選中的 uplink port | packets/bytes |
+| `lb_event_counter` (counter) | NUM_EVENTS | `EV_*` | packets：0 `new_flowlet`、1 `all_stale`、2 `failover_repin`、3 `probe_rx`、4 `probe_origin`、5 `no_route` |
+
+讀 register：`common.bmv2_cli.register_read_all(thrift_port, "path_util")`；
+讀 counter：`SwitchClient.read_counter("egress_port_counter")`。
+
+## 6. 檔案格式
+
+### topology JSON（`configs/topologies/*.json`，由 `topology/gen_leaf_spine.py` 產生）
+```json
+{"name": "...", "num_leaves": 4, "num_spines": 2, "hosts_per_leaf": 2,
+ "defaults": {"fabric_rate_pps": 1000, "queue_depth_pkts": 64},
+ "switches": {"leaf1": {"role": "leaf", "leaf_id": 1, "mac": "...", "first_uplink_port": 3},
+              "spine1": {"role": "spine", "spine_id": 1, "mac": "..."}},
+ "hosts": {"h11": {"leaf": "leaf1", "port": 1, "ip": "10.0.1.1", "mac": "...", "gw_ip": "10.0.1.254"}},
+ "links": [{"a": "h11", "b": "leaf1", "b_port": 1},
+           {"a": "leaf1", "a_port": 3, "b": "spine1", "b_port": 1, "rate_pps": 1000, "delay": "0.1ms"}]}
+```
+所有程式都透過 `common.topo.Topology` 讀，不要自己 parse。
+
+### flows.json（`workload/collectives.py` 產生）
+```json
+{"pattern": "perm2", "flows": [
+  {"id": 0, "src": "h11", "dst": "h21", "dst_ip": "10.0.2.1", "size_bytes": 2500000,
+   "start_s": 0.0, "deps": [], "tag": "perm2", "iter": 0, "gap_s": 0.0, "sport": 28805}]}
+```
+- 開始時間 = max(`start_s`，所有 `deps` 完成後再過 `gap_s`)。
+- `deps` 裡的 flow 必須是 sender 自己送的或自己收的（sender 本地就能知道它們有沒有完成）。
+- `iter`：第幾個 iteration（`build_flows` 產生，後面的 iteration 在本地 barrier 加上 `think_s` 之後才開始）。
+- `sport`：固定的 TCP source port（`null` 時由 kernel 選）。同一個 seed 在不同模式下 5-tuple 完全相同，可以成對比較。
+- 新 pattern 只要寫「一個 iteration」的函式並加進 `PATTERNS`，iteration、think time、seed 都由 `workload.collectives.build_flows` 處理。
+
+### 實驗設定（`experiments/configs/*.json`）
+```json
+{"name": "ring_4x2_asym", "topology": "configs/topologies/leafspine_4x2_asym.json",
+ "mode": "ecmp", "workload": {"pattern": "ring_allreduce", "size_mb": 8, "order": "interleave"},
+ "failure": {"link": ["leaf1", "spine1"], "at_s": 2.0, "restore_at_s": null, "method": "netem"},
+ "warmup_s": 1.0, "timeout_s": 120, "controller_args": ["--probe-interval-ms", "50"]}
+```
+`failure.method`：`netem`（預設，100% loss）或 `ifdown`（會讓 bmv2 卡住，只用來重現問題）。`at_s` 是相對於 workload 開始的時間。
+`workload` 裡的 `iterations`（預設 1）、`think_s`（預設 0）、`seed`（預設 null）由 `build_flows` 處理；
+其他欄位會原封不動當 keyword argument 傳給 pattern 函式。`--seed` 可以在命令列覆寫 seed。
+
+### 實驗輸出（`results/<name>_<mode>/<timestamp>/`）
+| 檔案 | 欄位 |
+|---|---|
+| `config.json` | 這次實際使用的實驗設定（含命令列覆寫） |
+| `flows.json` | 這次送的 flow 清單 |
+| `flows.csv` | `flow_id, src, dst, size_bytes, tag, start_time, end_time, fct_s, iter, sport`（時間是 epoch 秒） |
+| `port_stats.csv` | `time_s, switch, port, tx_packets, tx_bytes`（累計值） |
+| `lb_events.csv` | `time_s, switch, event, packets`（`lb_event_counter` 的累計值，event 用名稱） |
+| `failover.csv` | TODO(CTRL) 定義後補上（T40） |
+| `summary.json` | `jct_s, iter_times_s, iter_time_median_s, fct_mean_s, fct_p50_s, fct_p99_s, flows_finished, flows_expected, git_commit` + 設定。有多個 iteration 時，第 0 個當暖機，不算進中位數 |
+| `controller.log`、`*-p4runtime-requests.txt`、`logs/<switch>.log` | debug 用 |
