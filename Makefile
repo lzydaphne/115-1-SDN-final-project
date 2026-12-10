@@ -6,7 +6,7 @@ MODE     ?= ecmp
 SUDO_PY  := sudo PATH=$(PATH) python3
 CFG      ?= experiments/configs/ring_4x2.json
 
-.PHONY: build run smoke exp test stop clean
+.PHONY: build run smoke exp test scope stop clean
 
 build: $(BUILD)/lb.json
 
@@ -29,6 +29,10 @@ exp: build
 # 不需要 root 的快速檢查
 test:
 	python3 -m pytest tests -q
+
+# 檢查這個 branch 改到的檔案是否都屬於你的角色（docs/collaboration.md），例：make scope ROLE=A
+scope:
+	python3 tools/check_scope.py --role $(ROLE)
 
 stop:
 	sudo PATH=$(PATH) mn -c
