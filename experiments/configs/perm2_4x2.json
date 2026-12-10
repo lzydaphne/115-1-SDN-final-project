@@ -1,0 +1,8 @@
+{
+  "name": "perm2_4x2",
+  "topology": "configs/topologies/leafspine_4x2.json",
+  "mode": "ecmp",
+  "workload": {"pattern": "perm2", "size_mb": 2.5, "iterations": 4, "think_s": 0.5, "seed": 1},
+  "warmup_s": 1.0,
+  "timeout_s": 120
+}

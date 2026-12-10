@@ -1,0 +1,8 @@
+{
+  "name": "ring_4x2",
+  "topology": "configs/topologies/leafspine_4x2.json",
+  "mode": "ecmp",
+  "workload": {"pattern": "ring_allreduce", "size_mb": 8, "order": "interleave"},
+  "warmup_s": 1.0,
+  "timeout_s": 120
+}
