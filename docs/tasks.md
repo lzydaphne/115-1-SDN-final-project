@@ -4,6 +4,7 @@
 - 任務編號沿用 William 的 [plans/tasks.md](plans/tasks.md)（T00–T39），骨架另外新增的任務從 T40 開始。
 - 每個任務的詳細內容、設計理由和原始完成定義，以 plans/tasks.md 和 [plans/project-plan.md](plans/project-plan.md) 為準。
 - 這裡只寫三件事：分給誰、目前狀態，以及骨架落地之後完成定義要怎麼調整。
+- 共 5 人：A、B、C、D 寫程式和跑實驗，E 負責報告、簡報和 demo。
 - 驗收標準「驗收 A1–A8」指 project-plan.md 第 1.4 節。
 
 狀態：✅ 骨架已完成並實測 ／ 🟡 部分完成 ／ ⬜ 待做。程式碼裡用 `TODO(P4)`、`TODO(CTRL)`、`TODO(WORKLOAD)`、`TODO(EVAL)` 標出要寫的位置：
@@ -81,7 +82,24 @@ plans/ 是骨架完成之前寫的草案。融合之後介面以 [interfaces.md]
 | T32 | 批次 runner：{拓樸 × pattern × mode × seed} | ⬜ | 一個指令跑完一個實驗矩陣，中斷後可以接著跑 |
 | T33 | 分析與畫圖：iteration time 箱形圖、FCT CDF、Jain index、uplink throughput 時間序列、failover 恢復曲線 | ⬜ | `analysis/` 下的 script，圖輸出到 `docs/figures/` |
 | T34–T37 | 實驗 E1–E4（plans/project-plan.md 第 7 節） | ⬜ | 對照驗收 A2–A7。E4 同時比較 T16（control plane）和 T27（data plane） |
-| T38、T39 | 報告、投影片、demo | ⬜ | |
+| T47 | 交給 E 的實驗結果：每張圖附重現指令，加上一張數字摘要表（中位數、四分位距、對應的 `summary.json`） | ⬜ | E 寫報告時不用自己跑實驗，每個數字都找得到出處 |
+
+## 角色 E：報告、簡報、demo（`docs/report/`）
+
+E 不寫系統程式，但從 W1 就開始寫：每週把已完成的部分寫進報告，不要等到最後一週才一次寫完。
+
+| ID | 任務 | 狀態 | 完成定義 |
+|---|---|---|---|
+| T01 | 建好環境（`make build && make test && make smoke`） | ⬜ | demo 要自己跑得起來，至少要會跑 `make smoke` 和 `make exp` |
+| T45 | 背景與相關研究：ECMP 的問題、CONGA、HULA、flowlet switching、OpenFlow/Ryu 的 fast failover（group table） | ⬜ | 報告的「背景與相關研究」初稿，每篇附出處。可以從 plans/project-plan.md 第 10 節的參考來源開始 |
+| T46 | 報告骨架和逐步撰寫：問題與動機、系統設計、模擬環境的限制、跟 HULA 原版的差異 | ⬜ | `docs/report/` 有完整章節架構。每個 milestone 結束時，把 architecture.md 和組員交來的說明改寫進報告 |
+| T38 | 結果、結論、投影片 | ⬜ | 圖和數字都來自 D 的 T47，每個數字對得到某一次 run 的 `summary.json`；「限制」一節照 plans/project-plan.md 第 5.3 節 |
+| T39 | Demo 腳本與演練 | ⬜ | 逐步寫出指令和預期畫面，分三段：ECMP 撞流、CA 分散流量、斷線後恢復。從 `sudo mn -c` 之後的乾淨狀態完整演練一次並計時；另外準備錄好的影片或截圖，現場跑不起來時用 |
+
+E 和其他人的交接：
+- **A、B、C**：各自模組做完時，交一段半頁以內的「設計說明」給 E，內容是做了什麼、為什麼這樣做、遇到什麼問題。可以直接寫在 PR 描述裡，E 再統一改寫進報告。
+- **D**：用 T47 交圖和數字。報告要用的參數（頻寬、probe 間隔、逾時）以 C 的 T12 校準結果為準。
+- E 發現報告寫不清楚的地方，通常也代表設計沒想清楚，請直接在對應的 issue 或 PR 留言。
 
 ---
 
@@ -92,10 +110,10 @@ plans/ 是骨架完成之前寫的草案。融合之後介面以 [interfaces.md]
 | 里程碑 | 週 | 內容 |
 |---|---|---|
 | M0 | 2026-12-10 | ✅ 骨架：環境、拓樸、ECMP、probe 管線、實驗 runner、三種模式都能跑 |
-| M1 | W1–W2 | 全員環境 OK；T00/T02；T12 定出參數；T24、T22 開工；T16；T32、T33 用 ECMP 的結果先寫好 |
+| M1 | W1–W2 | 全員環境 OK；T00/T02；T12 定出參數；T24、T22 開工；T16；T32、T33 用 ECMP 的結果先寫好；T45 初稿、T46 報告骨架 |
 | M2 | W3 | T22、T24 完成；T34（E1）；T31；T41 |
 | M3 | W4 | T26、T27 完成；E2、E3；功能凍結 |
-| M4 | W5 | E4、報告、demo |
+| M4 | W5 | E4；E 完成報告、投影片、demo 演練 |
 
 ## GitHub 協作方式
 

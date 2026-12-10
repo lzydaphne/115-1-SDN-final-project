@@ -35,6 +35,7 @@ make stop
 | `experiments/`、`analysis/` | 實驗 runner、實驗設定、結果分析 | D：Evaluation |
 | `common/` | 共用：拓樸模型、bmv2 Thrift CLI 包裝 | 共用（改了要通知大家） |
 | `docs/` | [架構](docs/architecture.md)、[介面約定](docs/interfaces.md)、[分工與進度](docs/tasks.md)；`docs/plans/` 是設計規劃（驗收標準、實驗設計、風險） | D |
+| `docs/report/` | 期末報告、投影片、demo 腳本 | E：Report & demo |
 | `tests/` | 不需要 root 的介面檢查（`make test`） | 共用 |
 | `docker/` | Docker 開發環境 | 共用 |
 | `third_party/p4utils/` | vendored p4lang/tutorials utils，不要直接改 | — |
