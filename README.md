@@ -53,4 +53,4 @@ make stop
 - [ ] `TODO(WORKLOAD)` 參數校準、UDP 序號流、更多 pattern（T12、T31、T44）
 - [ ] `TODO(EVAL)` 批次實驗、畫圖、E1–E4（T32–T37）
 
-詳細分工見 [docs/tasks.md](docs/tasks.md)；設計理由、驗收標準、實驗設計見 [docs/plans/project-plan.md](docs/plans/project-plan.md)。協作規則見 [AGENTS.md](AGENTS.md)。
+詳細分工見 [docs/tasks.md](docs/tasks.md)，誰可以改哪些檔案、agent 怎麼協作見 [docs/collaboration.md](docs/collaboration.md)；設計理由、驗收標準、實驗設計見 [docs/plans/project-plan.md](docs/plans/project-plan.md)。協作規則見 [AGENTS.md](AGENTS.md)。

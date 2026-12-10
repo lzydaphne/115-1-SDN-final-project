@@ -5,6 +5,8 @@
 - 每個任務的詳細內容、設計理由和原始完成定義，以 plans/tasks.md 和 [plans/project-plan.md](plans/project-plan.md) 為準。
 - 這裡只寫三件事：分給誰、目前狀態，以及骨架落地之後完成定義要怎麼調整。
 - 共 5 人：A、B、C、D 寫程式和跑實驗，E 負責報告、簡報和 demo。
+- 誰可以改哪些檔案、角色之間怎麼交接、agent 的開工指令，見 [collaboration.md](collaboration.md)。
+- **進行中的狀態以 GitHub issue 為準。** 這份的狀態欄由 D 每週同步一次，其他人的 PR 不要改它，避免衝突。
 - 驗收標準「驗收 A1–A8」指 project-plan.md 第 1.4 節。
 
 狀態：✅ 骨架已完成並實測 ／ 🟡 部分完成 ／ ⬜ 待做。程式碼裡用 `TODO(P4)`、`TODO(CTRL)`、`TODO(WORKLOAD)`、`TODO(EVAL)` 標出要寫的位置：
