@@ -104,7 +104,13 @@
 - 不要在程式碼裡寫死只有自己電腦才有的路徑或 IP。這類值放到設定檔或常數裡。
 - 新功能盡量附上對應的測試或驗證步驟（寫在 PR 描述裡也可以）。
 
-## 8. 不確定時
+## 8. 本專題的分工與檔案所有權
+
+- 開工前先讀 [docs/collaboration.md](docs/collaboration.md)：裡面寫了每個角色（A–E）可以改哪些檔案、共用介面（contract）怎麼改、角色之間怎麼交接，以及各角色 agent 的開工指令。
+- 每個檔案的 owner 定義在 `tools/ownership.json`。commit 前執行 `make scope ROLE=<你的角色>`，出現 `STOP` 就不要 commit。
+- 要改別人角色的檔案時，不要自己改，照 docs/collaboration.md 第 7 節寫「修改請求」交給使用者。
+
+## 9. 不確定時
 
 遇到以下情況，**先問使用者，不要猜**：
 - 任務需求不清楚
