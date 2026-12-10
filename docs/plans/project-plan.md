@@ -5,6 +5,14 @@
 > 共用約定在 [interfaces.md](interfaces.md)，任務拆分在 [tasks.md](tasks.md)。
 > 文中引用的 tutorials / BMv2 行為都是 2026-12-10 實際讀原始碼和文件得到的（來源列在第 10 節）；沒辦法從原始碼確認的事項標成「假設」或「待驗證」，集中在第 5.2 節。
 
+> [!IMPORTANT]
+> **2026-12-10 融合註記**：這份規劃已經和可執行的骨架（lzydaphne）合併。
+> - 設計理由、驗收標準（A1–A8）、實驗設計（E1–E4）、風險表仍然以這份為準。
+> - 介面（命名、表格、register、檔案格式）改以 [../interfaces.md](../interfaces.md) 為準，草案和骨架的對應見 [interfaces.md](interfaces.md)。
+> - 分工和進度改以 [../tasks.md](../tasks.md) 為準（4 人，任務編號沿用 T00–T39）。
+> - 第 5.2 節有幾個待驗證事項已經實測，結果在第 5.4 節；第 9 節的待決定事項，骨架目前採用的做法列在該節最後。
+> - 內文裡的 `s1`/`s11`/`h1`、`lb_mode = 2`、`path_metric_reg` 等名稱沒有逐一改寫，換算方式見 [../tasks.md](../tasks.md) 開頭。
+
 ## 1. 目標與驗收標準
 
 ### 1.1 問題
@@ -392,6 +400,18 @@ if (new_flowlet || repin == 1) { /* 4.3 的選路，寫回 flowlet_uplink_reg */
 - **拓樸很小。** 兩條 uplink 時「選比較空的那條」就夠了；規模變大之後 HULA 才有的問題（probe 數量、每一跳各自決策）這裡看不到。
 - **流量模型是簡化的。** 同步起跑、固定大小、固定配對；沒有模擬多個 job 混跑。
 
+### 5.4 骨架實測結果（2026-12-10，Docker：p4lang/behavioral-model + p4c 官方 image）
+
+| # | 結果 | 對設計的影響 |
+|---|---|---|
+| I1 | 用 `set_queue_rate` 限速時，queue 堆在 bmv2 的 egress queue，`deq_qdepth` 在壅塞時會上升。`TCLink` 的情況沒有測 | 骨架採用 `set_queue_rate`（R11 的代價見下面） |
+| I2 | **可行。** register 宣告在 control 之外，egress 寫（`port_util`）、ingress 讀（probe 處理），`p4c-bm2-ss` 只有 unused warning，執行結果正常 | T25 完成；qdepth 可以保留當附加訊號 |
+| I8 | **不能用 Mininet 的 link down（`configLinkStatus` / ifdown）。** 有流量時，bmv2 對已經 down 的 interface 送封包，兩端整台 switch 都會卡住，不相關的流量也一起斷（另一對 leaf 之間的 iperf 連不上）。改用 `tc netem loss 100%`，不相關的流量完全不受影響（21.7 → 21.6 Mbps）；Mininet switch 的 interface 名稱是 `<node>-eth<port>` | 斷線一律用 netem（`experiments/run_experiment.py`）。interface 仍是 up，T14 那條「`tx_bytes` 不再增加」的完成定義要改，control-plane failover 也不能靠 operstate 偵測 |
+| R11 | **pps 額度確實會被 probe 吃掉。** probe 間隔 10 ms、4 個 leaf 時，每條 spine→leaf link 多收 300 pps，把 500 pps 的慢 link 塞滿，pingall 掉 10.7%；改成 50 ms（60 pps）之後是 0% | 骨架預設 probe 間隔 50 ms、`PATH_TIMEOUT_US` = 200 ms；A7 的 probe 成本要用 pps 計算 |
+| D8 | controller 用 PacketOut（CPU port 255）注入 probe 可行，四個 leaf 都收得到另外三個 leaf 經兩台 spine 回報的路徑資料 | 不需要 host 上的 probe sender（T15 改由 `controller/probe.py` 完成） |
+| — | ECMP 無 failover 時斷掉 leaf1–spine1：all-to-all 56 條 flow 只完成 40 條，剩下 16 條是 hash 到斷掉 link 上的 | E4 的 ECMP 對照組行為符合預期 |
+| — | `perm2`（2.5 MB、4 個 iteration、1000 pps fabric）每個 iteration 約 7 秒，比第 3.2 節的估計（1.7–3.4 秒）慢很多 | T12 要找原因，再定 B、M、queue depth |
+
 ## 6. 里程碑
 
 以週為單位。**繳交日和功能凍結日還不知道（D3）**，下面的日期只是假設 W1 從 2026-12-14（一）開始的對照，確定之後要改。
@@ -484,6 +504,19 @@ E2 的次要掃描（主矩陣跑完才做；只跑 `perm2` + HULA-lite，每個
 | D8 | Probe 由誰送 | (a) 每個 leaf 的第一台 host；(b) 每個 leaf 多接一台專用 host；(c) controller 用 PacketOut | (a)。T15 量到的抖動太大時改 (c)，但要多處理 CPU port |
 | D9 | 哪些產生的檔案要 commit | `topology/generated/`、`results/` 裡的原始資料 | 產生器的輸出不 commit（可以重新產生）；`results/` 只放報告用到的、由組員挑選。`.gitignore` 目前沒有列 `pcaps/` 和 `results/`，請組員決定要不要加（agent 不改 `.gitignore`） |
 | D10 | 選做項目做不做 | T16（controller failover 對照）、T28（reservation）、T29（P4 自動化測試） | W3 結束時依進度決定；T28 視 E2 結果而定 |
+
+**骨架目前採用的做法**（2026-12-10，都還要在 T00 由組員確認）：
+
+- D1：(a)。data-plane failover（T27）加上 control-plane 改 bucket 表（T16，改成必做）互相比較。
+- D2：還沒實作，目前是 qdepth；T24 建議照 (a) 做。
+- D3：由組員填，agent 不代填。
+- D4：P4 tutorials VM 或 `docker/` 裡的 Docker image（兩種都寫在 `docker/README.md`）。
+- D5：已經複製到 `third_party/p4utils/`，保留 Apache-2.0 標頭並記錄來源 commit，**待組員同意**。
+- D6：`requirements.txt` 列了 p4runtime、grpcio、protobuf、psutil、scapy、pandas、matplotlib、pytest，**待組員同意**。
+- D7：見 [interfaces.md](interfaces.md)。
+- D8：(c)，已實測可行。
+- D9：`results/` 不 commit，只放 `results/README.md`；`.gitignore` 由組員補上 `results/*`、`run/`、`pcaps/`。
+- D10：未定。
 
 ## 10. 參考來源
 
