@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Build output (C/C++/P4/Java)
+build/
+out/
+bin/
+*.o
+*.so
+*.class
+target/
+*.json.p4info
+*.p4info.txt
+
+# Experiment artifacts (keep locally)
+*.pcap
+*.pcapng
+*.log
+logs/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets / local
+.env
+*.local
+
+# AI agent local files
+.claude/settings.local.json
