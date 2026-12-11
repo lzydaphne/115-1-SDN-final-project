@@ -45,6 +45,13 @@ def parse_args():
     p.add_argument("--out-dir", default=os.path.join(REPO, "logs"),
                    help="where port_stats.csv / lb_events.csv / failover.csv are written")
     p.add_argument("--no-failover", action="store_true")
+    p.add_argument("--failover-interval-ms", type=float, default=50.0,
+                   help="failover detector polling interval in ms (default: 50)")
+    p.add_argument("--failover-detector", choices=["counter", "probe", "event"],
+                   default="counter",
+                   help="link failure detection method (default: counter)")
+    p.add_argument("--failover-event-file", default=None,
+                   help="JSONL failure event file when --failover-detector=event")
     p.add_argument("--ctrl-addr", default=DEFAULT_CTRL_ADDR,
                    help="localhost host:port for runtime CLI (default: %s; '' to disable)"
                         % DEFAULT_CTRL_ADDR)
@@ -78,9 +85,17 @@ def main():
     threads.append(PortStatsMonitor(clients, a.monitor_interval_s,
                                     os.path.join(a.out_dir, "port_stats.csv"),
                                     os.path.join(a.out_dir, "lb_events.csv")))
+    failover_mgr = None
     if not a.no_failover:
-        threads.append(LinkFailoverManager(clients, topo,
-                                           csv_path=os.path.join(a.out_dir, "failover.csv")))
+        failover_mgr = LinkFailoverManager(
+            clients, topo,
+            interval_s=a.failover_interval_ms / 1000.0,
+            csv_path=os.path.join(a.out_dir, "failover.csv"),
+            detector=a.failover_detector,
+            event_file=a.failover_event_file,
+            probes_active=probe_ms > 0,
+        )
+        threads.append(failover_mgr)
 
     def handle_ctrl_request(req):
         cmd = req.get("cmd")
@@ -109,9 +124,13 @@ def main():
                             pt = ProbeSender([clients[l] for l in topo.leaves()], 0.05)
                             pt.start()
                             state["probe_thread"] = pt
+                            if failover_mgr is not None:
+                                failover_mgr.probes_active = True
                         elif new_mode != "ca" and pt is not None and pt.is_alive():
                             pt.stop()
                             state["probe_thread"] = None
+                            if failover_mgr is not None:
+                                failover_mgr.probes_active = False
             return {"ok": True, "mode": new_mode, "switch": sw or "all"}
         if cmd == "counters":
             return {"ok": True, "counters": read_counters_snapshot(
