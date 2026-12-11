@@ -70,7 +70,9 @@ def main():
         threads.append(ProbeSender([clients[l] for l in topo.leaves()], probe_ms / 1000.0))
     threads.append(PortStatsMonitor(clients, a.monitor_interval_s,
                                     os.path.join(a.out_dir, "port_stats.csv"),
-                                    os.path.join(a.out_dir, "lb_events.csv")))
+                                    os.path.join(a.out_dir, "lb_events.csv"),
+                                    topo=topo,
+                                    registers_csv_path=os.path.join(a.out_dir, "register_stats.csv")))
     if not a.no_failover:
         threads.append(LinkFailoverManager(clients, topo,
                                            csv_path=os.path.join(a.out_dir, "failover.csv")))
