@@ -84,7 +84,9 @@ def main():
         threads.append(state["probe_thread"])
     threads.append(PortStatsMonitor(clients, a.monitor_interval_s,
                                     os.path.join(a.out_dir, "port_stats.csv"),
-                                    os.path.join(a.out_dir, "lb_events.csv")))
+                                    os.path.join(a.out_dir, "lb_events.csv"),
+                                    topo=topo,
+                                    registers_csv_path=os.path.join(a.out_dir, "register_stats.csv")))
     failover_mgr = None
     if not a.no_failover:
         failover_mgr = LinkFailoverManager(
