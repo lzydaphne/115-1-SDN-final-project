@@ -2,7 +2,7 @@
 from common import bmv2_cli
 from common.topo import Topology
 from controller import constants as C
-from controller.p4rt import INSERT, SwitchClient
+from controller.p4rt import INSERT, MODIFY, SwitchClient
 
 
 def set_switch_cfg(client: SwitchClient, topo: Topology, sw: str, mode: str):
@@ -25,10 +25,35 @@ def install_ecmp_buckets(client: SwitchClient, live_ports, update=INSERT):
     """
     if not live_ports:
         raise ValueError("%s: no live uplink" % client.name)
-    for b in range(C.ECMP_BUCKETS):
-        client.write_table(C.TBL_ECMP, match={"meta.ecmp_bucket": b},
-                           action="MyIngress.set_uplink",
-                           params={"port": live_ports[b % len(live_ports)]}, update=update)
+    entries = [
+        (C.TBL_ECMP, {"meta.ecmp_bucket": b}, "MyIngress.set_uplink",
+         {"port": live_ports[b % len(live_ports)]}, False, update, None)
+        for b in range(C.ECMP_BUCKETS)
+    ]
+    if hasattr(client, "write_table_batch"):
+        client.write_table_batch(entries)
+    else:
+        for table, match, action, params, default, upd, prio in entries:
+            client.write_table(table, match=match, action=action, params=params,
+                               default=default, update=upd, priority=prio)
+
+
+def set_leaf_route_port(client: SwitchClient, topo: Topology, dst_leaf: str,
+                        port: int, update=MODIFY):
+    """Pin traffic for ``dst_leaf``'s /24 to a single uplink ``port``."""
+    net, plen = topo.leaf_subnet(dst_leaf).split("/")
+    client.write_table(C.TBL_IPV4, match={"hdr.ipv4.dstAddr": (net, int(plen))},
+                       action="MyIngress.forward_to_port",
+                       params={"port": port}, update=update)
+
+
+def set_leaf_route_ecmp(client: SwitchClient, topo: Topology, dst_leaf: str,
+                        update=MODIFY):
+    """Restore ``dst_leaf``'s /24 route back to ECMP / uplink selection."""
+    net, plen = topo.leaf_subnet(dst_leaf).split("/")
+    client.write_table(C.TBL_IPV4, match={"hdr.ipv4.dstAddr": (net, int(plen))},
+                       action="MyIngress.forward_to_leaf",
+                       params={"dst_leaf": topo.leaf_id(dst_leaf)}, update=update)
 
 
 def install_leaf(client: SwitchClient, topo: Topology, leaf: str):
