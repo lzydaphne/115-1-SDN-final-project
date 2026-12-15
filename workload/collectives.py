@@ -107,13 +107,88 @@ def all_to_all(topo, size_bytes, start_s=0.0, tag="a2a"):
     return flows
 
 
-# TODO(WORKLOAD): 其他 pattern，例如
-#   - incast / parameter server（多對一）
-#   - pipeline parallelism（相鄰 stage 之間大量點對點）
-#   - 多個 job 同時跑 + 背景小流量（mice flows），讓 CA 的優勢更明顯
+def _one_flow(topo, src, dst, size_bytes, start_s, tag, deps):
+    return {"id": None, "src": src, "dst": dst, "dst_ip": topo.hosts[dst]["ip"],
+            "size_bytes": size_bytes, "start_s": start_s, "deps": deps, "tag": tag}
 
 
-PATTERNS = {"ring_allreduce": ring_allreduce, "all_to_all": all_to_all, "perm2": perm2}
+def incast(topo, size_bytes, dst=None, start_s=0.0, tag="incast"):
+    """Parameter-server incast: every host except ``dst`` sends ``size_bytes`` to it."""
+    hosts = topo.host_names()
+    dst = dst or hosts[0]
+    if dst not in topo.hosts:
+        raise ValueError("unknown incast dst %s" % dst)
+    flows = []
+    for src in hosts:
+        if src == dst:
+            continue
+        flows.append(_one_flow(topo, src, dst, size_bytes, start_s, tag, []))
+        flows[-1]["id"] = len(flows) - 1
+    return flows
+
+
+def pipeline(topo, size_bytes, order="interleave", start_s=0.0, tag="pipeline"):
+    """Pipeline parallelism: rank i forwards ``size_bytes`` to rank i+1.
+
+    Stage i waits until it has received stage i-1 (the sender sees that dep).
+    ``interleave`` puts neighbouring stages on different leaves.
+    """
+    ranks = rank_order(topo, order)
+    flows = []
+    prev = None
+    for i in range(len(ranks) - 1):
+        src, dst = ranks[i], ranks[i + 1]
+        deps = [] if prev is None else [prev]
+        flows.append(_one_flow(topo, src, dst, size_bytes, start_s, tag, deps))
+        flows[-1]["id"] = len(flows) - 1
+        prev = flows[-1]["id"]
+    return flows
+
+
+def multi_job(topo, size_bytes, jobs=2, mice=4, mice_bytes=10000, job_seed=1,
+              order="sequential", start_s=0.0, tag="job"):
+    """Several stride-permutations at once, plus background mice flows.
+
+    Hosts are dealt round-robin into ``jobs`` groups. Each group runs one
+    permutation (every member sends once). ``mice`` extra flows of
+    ``mice_bytes`` are drawn from ``job_seed`` so the pairing does not depend
+    on the source-port seed.
+    """
+    if int(jobs) < 1:
+        raise ValueError("jobs must be >= 1")
+    hosts = rank_order(topo, order)
+    groups = [hosts[i::int(jobs)] for i in range(int(jobs))]
+    groups = [g for g in groups if len(g) >= 2]
+    if not groups:
+        raise ValueError("not enough hosts for jobs=%s" % jobs)
+    flows = []
+    for ji, group in enumerate(groups):
+        stride = max(1, len(group) // 2)
+        if stride % len(group) == 0:
+            stride = 1
+        for i, src in enumerate(group):
+            dst = group[(i + stride) % len(group)]
+            if dst == src:
+                continue
+            flows.append(_one_flow(topo, src, dst, size_bytes, start_s,
+                                   "%s%d" % (tag, ji), []))
+            flows[-1]["id"] = len(flows) - 1
+    rng = random.Random(int(job_seed))
+    for _ in range(int(mice)):
+        src, dst = rng.sample(hosts, 2)
+        flows.append(_one_flow(topo, src, dst, int(mice_bytes), start_s, "mice", []))
+        flows[-1]["id"] = len(flows) - 1
+    return flows
+
+
+PATTERNS = {
+    "ring_allreduce": ring_allreduce,
+    "all_to_all": all_to_all,
+    "perm2": perm2,
+    "incast": incast,
+    "pipeline": pipeline,
+    "multi_job": multi_job,
+}
 
 SPORT_RANGE = (20000, 60000)
 _CHUNK_TAG = re.compile(r"/m(\d+)/c(\d+)$")
@@ -283,12 +358,23 @@ def main():
                    help="split each message into N flows that share a source port")
     p.add_argument("--chunk-gap-ms", type=float, default=0.0,
                    help="idle gap between chunks (should exceed flowlet timeout)")
+    p.add_argument("--order", choices=["interleave", "sequential"], default=None)
+    p.add_argument("--dst", default=None, help="incast sink host, e.g. h11")
+    p.add_argument("--jobs", type=int, default=None)
+    p.add_argument("--mice", type=int, default=None)
+    p.add_argument("--mice-bytes", type=int, default=None)
+    p.add_argument("--job-seed", type=int, default=None)
     p.add_argument("-o", "--output", required=True)
     a = p.parse_args()
+    kw = {}
+    for name in ("order", "dst", "jobs", "mice", "mice_bytes", "job_seed"):
+        value = getattr(a, name)
+        if value is not None:
+            kw[name] = value
     topo = Topology.load(a.topo)
     flows = build_flows(topo, a.pattern, int(a.size_mb * 1e6), a.iterations, a.think_s,
                         a.seed, start_jitter_ms=a.start_jitter_ms, chunks=a.chunks,
-                        chunk_gap_ms=a.chunk_gap_ms)
+                        chunk_gap_ms=a.chunk_gap_ms, **kw)
     with open(a.output, "w") as f:
         json.dump({"pattern": a.pattern, "size_mb": a.size_mb, "flows": flows}, f, indent=1)
     print("wrote %d flows to %s" % (len(flows), a.output))
