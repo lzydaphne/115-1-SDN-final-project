@@ -112,6 +112,25 @@ def _one_flow(topo, src, dst, size_bytes, start_s, tag, deps):
             "size_bytes": size_bytes, "start_s": start_s, "deps": deps, "tag": tag}
 
 
+def single(topo, size_bytes, src=None, dst=None, start_s=0.0, tag="single"):
+    """One flow. Defaults to the first host and the first host of the next leaf.
+
+    Used as the single chunked TCP next to the UDP sequence streams (E4 / T31).
+    """
+    hosts = topo.host_names()
+    src = src or hosts[0]
+    if dst is None:
+        idx = topo.hosts_per_leaf if len(hosts) > topo.hosts_per_leaf else len(hosts) - 1
+        dst = hosts[idx]
+    if src not in topo.hosts or dst not in topo.hosts:
+        raise ValueError("unknown single src/dst %s -> %s" % (src, dst))
+    if src == dst:
+        raise ValueError("single src and dst are the same")
+    flow = _one_flow(topo, src, dst, size_bytes, start_s, tag, [])
+    flow["id"] = 0
+    return [flow]
+
+
 def incast(topo, size_bytes, dst=None, start_s=0.0, tag="incast"):
     """Parameter-server incast: every host except ``dst`` sends ``size_bytes`` to it."""
     hosts = topo.host_names()
@@ -185,6 +204,7 @@ PATTERNS = {
     "ring_allreduce": ring_allreduce,
     "all_to_all": all_to_all,
     "perm2": perm2,
+    "single": single,
     "incast": incast,
     "pipeline": pipeline,
     "multi_job": multi_job,
@@ -359,7 +379,8 @@ def main():
     p.add_argument("--chunk-gap-ms", type=float, default=0.0,
                    help="idle gap between chunks (should exceed flowlet timeout)")
     p.add_argument("--order", choices=["interleave", "sequential"], default=None)
-    p.add_argument("--dst", default=None, help="incast sink host, e.g. h11")
+    p.add_argument("--src", default=None, help="single-flow source host, e.g. h11")
+    p.add_argument("--dst", default=None, help="single or incast destination host")
     p.add_argument("--jobs", type=int, default=None)
     p.add_argument("--mice", type=int, default=None)
     p.add_argument("--mice-bytes", type=int, default=None)
@@ -367,7 +388,7 @@ def main():
     p.add_argument("-o", "--output", required=True)
     a = p.parse_args()
     kw = {}
-    for name in ("order", "dst", "jobs", "mice", "mice_bytes", "job_seed"):
+    for name in ("order", "src", "dst", "jobs", "mice", "mice_bytes", "job_seed"):
         value = getattr(a, name)
         if value is not None:
             kw[name] = value
