@@ -9,6 +9,12 @@ Wire format: 12-byte header (flow_id u32, size u64), then ``size`` bytes;
 the receiver answers 1 byte after reading everything, so the sender's FCT
 includes delivery.
 
+Each socket sets TCP_NODELAY. Unless the flow sets ``rcv_pkts`` to 0, send
+and receive buffers are capped at ``rcv_pkts`` * 1460 bytes (default 64,
+the published ``queue_depth_pkts``). An autotuned window is hundreds of
+packets and overshoots that queue in one burst; TCP then waits on RTO and
+the ECMP FCT tail stretches. This does not change the wire format.
+
 Output CSV (docs/interfaces.md, "flows.csv"):
   flow_id, src, dst, size_bytes, tag, start_time, end_time, fct_s, iter, sport
 (start_time/end_time are absolute epoch seconds; all hosts share one clock.)
@@ -28,6 +34,24 @@ import time
 PORT = 5001
 HDR = struct.Struct("!IQ")
 BUF = 64 * 1024
+MSS_BYTES = 1460
+DEFAULT_RCV_PKTS = 64  # configs/topologies defaults.queue_depth_pkts
+
+
+def flow_rcv_pkts(flow):
+    """Packets of socket buffer. Missing field -> DEFAULT_RCV_PKTS; 0 -> no cap."""
+    if not flow or "rcv_pkts" not in flow:
+        return DEFAULT_RCV_PKTS
+    return int(flow["rcv_pkts"])
+
+
+def tune_tcp(sock, rcv_pkts):
+    """TCP_NODELAY, and a socket-buffer cap when ``rcv_pkts`` > 0."""
+    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    if rcv_pkts:
+        nbytes = int(rcv_pkts) * MSS_BYTES
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, nbytes)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, nbytes)
 
 
 def recv_exact(sock, n):
@@ -61,6 +85,7 @@ class Agent:
         self.t0 = t0
         self.out_path = out_path
         self.port = port
+        self.by_id = {f["id"]: f for f in flows}
         self.my_flows = [f for f in flows if f["src"] == host]
         self.expected_rx = {f["id"] for f in flows if f["dst"] == host}
         self.done = {}               # flow id -> finish time, from this host's point of view
@@ -81,7 +106,9 @@ class Agent:
     def handle(self, conn):
         fid = None
         try:
+            tune_tcp(conn, DEFAULT_RCV_PKTS)
             fid, size = HDR.unpack(recv_exact(conn, HDR.size))
+            tune_tcp(conn, flow_rcv_pkts(self.by_id.get(fid)))
             left = size
             while left:
                 chunk = conn.recv(min(BUF, left))
@@ -107,7 +134,7 @@ class Agent:
         return sum(1 for f in self.my_flows if f.get("sport") == sport) > 1
 
     @staticmethod
-    def connect(ip, sport=None, retries=50, dport=PORT):
+    def connect(ip, sport=None, retries=50, dport=PORT, rcv_pkts=DEFAULT_RCV_PKTS):
         for i in range(retries + 1):  # 對方 agent 可能還沒 listen
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -122,6 +149,7 @@ class Agent:
                     continue
             try:
                 s.connect((ip, dport))
+                tune_tcp(s, rcv_pkts)
                 return s
             except ConnectionRefusedError:
                 s.close()
@@ -140,7 +168,8 @@ class Agent:
         payload = b"\x00" * BUF
         start = time.time()
         linger = self._sport_shared(f.get("sport"))
-        s = self.connect(f["dst_ip"], f.get("sport"), dport=f.get("dport", PORT))
+        s = self.connect(f["dst_ip"], f.get("sport"), dport=f.get("dport", PORT),
+                         rcv_pkts=flow_rcv_pkts(f))
         try:
             s.sendall(HDR.pack(f["id"], f["size_bytes"]))
             left = f["size_bytes"]

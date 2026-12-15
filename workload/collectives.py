@@ -321,7 +321,7 @@ def _assign_sports(flows, seed, chunks):
 
 
 def build_flows(topo, pattern, size_bytes, iterations=1, think_s=0.0, seed=None,
-                start_jitter_ms=0.0, chunks=1, chunk_gap_ms=0.0, **kw):
+                start_jitter_ms=0.0, chunks=1, chunk_gap_ms=0.0, rcv_pkts=None, **kw):
     """Repeat one iteration of ``pattern`` ``iterations`` times.
 
     Iteration k starts on each host ``think_s`` after that host has finished
@@ -360,6 +360,11 @@ def build_flows(topo, pattern, size_bytes, iterations=1, think_s=0.0, seed=None,
         prev = cur
     _apply_start_jitter(flows, float(start_jitter_ms), seed)
     _assign_sports(flows, seed, chunks)
+    # Optional. Absent -> the agent caps buffers at DEFAULT_RCV_PKTS.
+    # 0 -> agent leaves the socket buffers alone (ceiling measurements).
+    if rcv_pkts is not None:
+        for f in flows:
+            f["rcv_pkts"] = int(rcv_pkts)
     return flows
 
 
@@ -378,6 +383,8 @@ def main():
                    help="split each message into N flows that share a source port")
     p.add_argument("--chunk-gap-ms", type=float, default=0.0,
                    help="idle gap between chunks (should exceed flowlet timeout)")
+    p.add_argument("--rcv-pkts", type=int, default=None,
+                   help="stamp rcv_pkts on every flow; 0 disables the socket-buffer cap")
     p.add_argument("--order", choices=["interleave", "sequential"], default=None)
     p.add_argument("--src", default=None, help="single-flow source host, e.g. h11")
     p.add_argument("--dst", default=None, help="single or incast destination host")
@@ -395,7 +402,7 @@ def main():
     topo = Topology.load(a.topo)
     flows = build_flows(topo, a.pattern, int(a.size_mb * 1e6), a.iterations, a.think_s,
                         a.seed, start_jitter_ms=a.start_jitter_ms, chunks=a.chunks,
-                        chunk_gap_ms=a.chunk_gap_ms, **kw)
+                        chunk_gap_ms=a.chunk_gap_ms, rcv_pkts=a.rcv_pkts, **kw)
     with open(a.output, "w") as f:
         json.dump({"pattern": a.pattern, "size_mb": a.size_mb, "flows": flows}, f, indent=1)
     print("wrote %d flows to %s" % (len(flows), a.output))
