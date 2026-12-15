@@ -1,0 +1,16 @@
+{
+  "name": "t30_perm2_chunks",
+  "topology": "configs/topologies/leafspine_4x2.json",
+  "mode": "ecmp",
+  "workload": {
+    "pattern": "perm2",
+    "size_mb": 2.5,
+    "iterations": 3,
+    "think_s": 0.5,
+    "seed": 1,
+    "chunks": 4,
+    "chunk_gap_ms": 100
+  },
+  "warmup_s": 1.0,
+  "timeout_s": 180
+}

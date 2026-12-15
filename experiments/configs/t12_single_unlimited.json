@@ -1,0 +1,14 @@
+{
+  "name": "t12_single_unlimited",
+  "topology": "configs/topologies/leafspine_4x2_unlimited.json",
+  "mode": "ecmp",
+  "workload": {
+    "pattern": "single",
+    "size_mb": 8,
+    "iterations": 1,
+    "seed": 1,
+    "rcv_pkts": 0
+  },
+  "warmup_s": 1.0,
+  "timeout_s": 120
+}

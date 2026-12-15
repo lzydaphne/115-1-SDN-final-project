@@ -26,7 +26,8 @@ def spine_mac(spine_id):
     return "02:00:00:ff:%02x:00" % spine_id
 
 
-def build(num_leaves, num_spines, hosts_per_leaf, rate_pps, delay, slow_links, name):
+def build(num_leaves, num_spines, hosts_per_leaf, rate_pps, delay, slow_links, name,
+         queue_depth_pkts=64):
     if hosts_per_leaf + num_spines >= 32:
         raise SystemExit("ports must stay < MAX_PORTS (32) in p4src/include/defines.p4")
     switches, hosts, links = {}, {}, []
@@ -61,7 +62,7 @@ def build(num_leaves, num_spines, hosts_per_leaf, rate_pps, delay, slow_links, n
         "num_leaves": num_leaves,
         "num_spines": num_spines,
         "hosts_per_leaf": hosts_per_leaf,
-        "defaults": {"fabric_rate_pps": rate_pps, "queue_depth_pkts": 64},
+        "defaults": {"fabric_rate_pps": rate_pps, "queue_depth_pkts": queue_depth_pkts},
         "switches": switches,
         "hosts": hosts,
         "links": links,
@@ -81,16 +82,23 @@ def main():
     p.add_argument("--hosts-per-leaf", type=int, default=2)
     p.add_argument("--rate-pps", type=int, default=1000,
                    help="fabric link capacity as bmv2 queue rate (packets/s); "
+                        "0 leaves the queue unlimited (controller skips set_queue_rate); "
                         "1000 pps * 1500 B ~= 12 Mbps")
+    p.add_argument("--queue-depth", type=int, default=64,
+                   help="bmv2 queue depth in packets (defaults.queue_depth_pkts)")
     p.add_argument("--delay", default="0.1ms")
     p.add_argument("--slow-link", action="append", default=[], type=parse_slow_link,
                    metavar="SPINE:LEAF:PPS", help="make one fabric link slower")
     p.add_argument("--name", default=None)
     p.add_argument("-o", "--output", required=True)
     a = p.parse_args()
+    if a.rate_pps < 0:
+        raise SystemExit("--rate-pps must be >= 0")
+    if a.queue_depth < 1:
+        raise SystemExit("--queue-depth must be >= 1")
     name = a.name or "leafspine_%dx%d" % (a.leaves, a.spines)
     topo = build(a.leaves, a.spines, a.hosts_per_leaf, a.rate_pps, a.delay,
-                 dict(a.slow_link), name)
+                 dict(a.slow_link), name, queue_depth_pkts=a.queue_depth)
     with open(a.output, "w") as f:
         json.dump(topo, f, indent=2)
         f.write("\n")
