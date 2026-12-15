@@ -8,7 +8,7 @@ sys.path.insert(0, REPO)
 
 from common.topo import Topology  # noqa: E402
 from workload.calibrate import (  # noqa: E402
-    T12_CONFIGS, format_report, lab_commands, report_directory,
+    T12_CONFIGS, T43_CONFIGS, format_report, lab_commands, report_directory,
 )
 
 BASE = os.path.join(REPO, "configs", "topologies", "leafspine_4x2.json")
@@ -97,11 +97,16 @@ def test_report_says_when_files_are_missing(tmp_path):
     assert "port_stats.csv: not present" in text
 
 
-def test_calibration_doc_is_unfilled():
+def test_calibration_doc_rows_are_filled():
     text = open(os.path.join(REPO, "docs", "calibration.md")).read()
-    assert "未量測" in text
-    for cfg in T12_CONFIGS:
-        assert os.path.basename(cfg).replace(".json", "") in text
+    names = [os.path.basename(cfg).replace(".json", "") for cfg in T12_CONFIGS + T43_CONFIGS]
+    for name in names:
+        assert name in text
+    seen = []
     for line in text.splitlines():
         if line.startswith("| t12_") or line.startswith("| t43_"):
-            assert "未量測" in line
+            assert "未量測" not in line
+            seen.append(line.split("|")[1].strip())
+    assert len(seen) == len(names)
+    for name, cell in zip(names, seen):
+        assert cell.startswith(name)
