@@ -69,8 +69,8 @@ plans/ 是骨架完成之前寫的草案。融合之後介面以 [interfaces.md]
 | T10 | 拓樸產生器 | ✅ | `topology/gen_leaf_spine.py`，有 `--slow-link` |
 | T30 | 集合通訊流量產生器 | ✅ | 已有：`ring_allreduce`、`all_to_all`、`perm2`、iteration + `think_s`、seed 固定 source port。還缺 plans/ 裡的 `start_jitter_ms` 和 `chunks`/`chunk_gap_ms` |
 | T12 | **校準**：bmv2 上限、`rate_pps`、queue depth、`size_mb` | ✅ | 越早越好，全組要用同一組參數。目前觀察：`perm2_4x2` 每個 iteration 約 7 秒，理論值是 1.7–3.4 秒，要找出原因（CPU？TCP RTO？queue 太深？）。結果寫進 `docs/calibration.md` |
-| T31 | UDP 序號流（量斷線造成的中斷時間） | ✅ | 照 plans/tasks.md T31；E4 要用 |
-| T43 | FCT p99 偏高（部分 flow 遇到 TCP RTO） | ✅ | ECMP baseline 的 p99 / mean 合理且穩定 |
+| T31 | UDP 序號流（量斷線造成的中斷時間） | 🟡 | 照 plans/tasks.md T31；E4 要用 |
+| T43 | FCT p99 偏高（部分 flow 遇到 TCP RTO） | 🟡 | ECMP baseline 的 p99 / mean 合理且穩定 |
 | T44 | 更多 pattern 和拓樸：incast、pipeline、多 job + mice flow；4×4、oversubscription | ✅ | `make test` 通過，每個都附一個 experiment config |
 
 ## 角色 D：實驗、分析、整合（`experiments/`、`analysis/`、`docs/`），組長擔任
