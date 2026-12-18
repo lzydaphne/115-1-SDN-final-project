@@ -95,11 +95,44 @@ control DreUpdate(in bit<32> port, in bit<32> add, in bit<48> now, out bit<32> u
  *       path_chosen = 0，new_flowlet = 1
  *  new_flowlet = 1 時，MyIngress 在 port 決定之後會把它寫回 flowlet_port。
  *************************************************************************/
+/* CA candidate k: skip if no fresh probe; cost = max(path_util, live local DRE) */
+#define TRY_UPLINK(k) \
+    idx = (bit<32>)meta.dst_leaf * MAX_SPINES + k; \
+    path_ts.read(pts, idx); \
+    if (pts != 0 && now - pts <= PATH_TIMEOUT_US) { \
+        port = meta.first_uplink_port + k; \
+        path_util.read(cost, idx); \
+        port_util.read(local, (bit<32>)port); \
+        port_util_ts.read(lts, (bit<32>)port); \
+        port_cost_shift.read(sh, (bit<32>)port); \
+        DRE_DECAY(local, lts, now) \
+        local = local << sh; \
+        if (local > cost) { cost = local; } \
+        if (found == 0 || cost < best || (cost == best && local < best_local)) { \
+            found = 1; tie = 0; best = cost; best_local = local; best_port = port; \
+        } else if (cost == best && local == best_local) { \
+            tie = 1; \
+        } \
+    }
+
 control UplinkSelect(inout headers hdr,
                      inout metadata meta,
                      inout standard_metadata_t standard_metadata) {
     bit<48> last_ts;
     bit<9>  last_port;
+    // CA selection state
+    bit<32> idx;
+    bit<48> pts;
+    bit<48> lts;
+    bit<32> cost;
+    bit<32> local;
+    bit<8>  sh;
+    bit<9>  port;
+    bit<1>  found = 0;
+    bit<1>  tie = 0;
+    bit<32> best = 0;
+    bit<32> best_local = 0;
+    bit<9>  best_port = 0;
 
     apply {
         /*
@@ -148,6 +181,7 @@ control UplinkSelect(inout headers hdr,
         flowlet_port.read(last_port, meta.flowlet_idx);
         flowlet_ts.write(meta.flowlet_idx, now);
 
+        // TODO(P4) T27: repin if the pinned path's probe is stale
         if (last_port != 0 && now - last_ts <= FLOWLET_TIMEOUT_US) {
             // same flowlet
             standard_metadata.egress_spec = last_port;
@@ -163,7 +197,23 @@ control UplinkSelect(inout headers hdr,
                        meta.l4_sport, meta.l4_dport, now },
                      (bit<32>)ECMP_BUCKETS);
             }
-            // CA: ECMP fallback until T26
+            if (meta.lb_mode == LB_MODE_CA) {
+                // unrolled for up to 4 uplinks; absent ones never get probes
+                TRY_UPLINK(0)
+                TRY_UPLINK(1)
+                TRY_UPLINK(2)
+                TRY_UPLINK(3)
+                if (found == 0) {
+                    lb_event_counter.count(EV_ALL_STALE);   // ECMP fallback
+                } else if (tie == 0) {
+                    standard_metadata.egress_spec = best_port;
+                    meta.path_chosen = 1;
+                    best_hop.write((bit<32>)meta.dst_leaf, best_port);
+                    best_util.write((bit<32>)meta.dst_leaf, best);
+                    best_ts.write((bit<32>)meta.dst_leaf, now);
+                }
+                // full tie: ECMP picks among equals
+            }
         }
     }
 }
