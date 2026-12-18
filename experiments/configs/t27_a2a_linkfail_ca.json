@@ -1,0 +1,10 @@
+{
+  "name": "t27_a2a_linkfail_ca",
+  "topology": "configs/topologies/leafspine_4x2.json",
+  "mode": "ca",
+  "workload": {"pattern": "all_to_all", "size_mb": 8},
+  "failure": {"link": ["leaf1", "spine1"], "at_s": 2.0, "restore_at_s": null, "method": "netem"},
+  "controller_args": ["--no-failover"],
+  "warmup_s": 1.0,
+  "timeout_s": 180
+}

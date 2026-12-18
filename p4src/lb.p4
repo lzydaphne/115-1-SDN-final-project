@@ -131,6 +131,7 @@ control UplinkSelect(inout headers hdr,
     bit<9>  port;
     bit<1>  found = 0;
     bit<1>  tie = 0;
+    bit<1>  stale = 0;
     bit<32> best = 0;
     bit<32> best_local = 0;
     bit<9>  best_port = 0;
@@ -182,15 +183,23 @@ control UplinkSelect(inout headers hdr,
         flowlet_port.read(last_port, meta.flowlet_idx);
         flowlet_ts.write(meta.flowlet_idx, now);
 
-        // TODO(P4) T27: repin if the pinned path's probe is stale
-        if (last_port != 0 && now - last_ts <= FLOWLET_TIMEOUT_US) {
+        // CA: pinned path lost its probes -> repin now
+        if (meta.lb_mode == LB_MODE_CA && last_port != 0
+                && now - last_ts <= FLOWLET_TIMEOUT_US) {
+            idx = (bit<32>)meta.dst_leaf * MAX_SPINES
+                  + (bit<32>)(last_port - meta.first_uplink_port);
+            path_ts.read(pts, idx);
+            if (pts == 0 || now - pts > PATH_TIMEOUT_US) { stale = 1; }
+        }
+
+        if (last_port != 0 && now - last_ts <= FLOWLET_TIMEOUT_US && stale == 0) {
             // same flowlet
             standard_metadata.egress_spec = last_port;
             meta.path_chosen = 1;
         } else {
-            // new flowlet, or empty entry (port 0)
+            // new flowlet, empty entry (port 0), or stale pin
             meta.new_flowlet = 1;
-            lb_event_counter.count(EV_NEW_FLOWLET);
+            if (stale == 0) { lb_event_counter.count(EV_NEW_FLOWLET); }
             if (meta.lb_mode == LB_MODE_FLOWLET) {
                 // rehash per flowlet
                 hash(meta.ecmp_bucket, HashAlgorithm.crc32, (bit<16>)0,
@@ -206,7 +215,9 @@ control UplinkSelect(inout headers hdr,
                 TRY_UPLINK(3)
                 if (found == 0) {
                     lb_event_counter.count(EV_ALL_STALE);   // ECMP fallback
-                } else if (tie == 0) {
+                } else if (tie == 0 || stale == 1) {
+                    // repin never falls back to ECMP: it may hash to the dead path
+                    if (stale == 1) { lb_event_counter.count(EV_FAILOVER_REPIN); }
                     standard_metadata.egress_spec = best_port;
                     meta.path_chosen = 1;
                     best_hop.write((bit<32>)meta.dst_leaf, best_port);
