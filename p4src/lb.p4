@@ -105,6 +105,7 @@ control DreUpdate(in bit<32> port, in bit<32> add, in bit<48> now, out bit<32> u
         port_util.read(local, (bit<32>)port); \
         port_util_ts.read(lts, (bit<32>)port); \
         port_cost_shift.read(sh, (bit<32>)port); \
+        if (sh > 8) { sh = 8; } \
         DRE_DECAY(local, lts, now) \
         local = local << sh; \
         if (local > cost) { cost = local; } \
