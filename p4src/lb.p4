@@ -33,7 +33,7 @@
  *  Registers（controller / monitor 會用 thrift register_read 讀，名稱是介面）
  *************************************************************************/
 
-/* 每個 egress port 的壅塞值，egress pipeline 更新 */
+/* 每個 egress port 的壅塞值（DRE，bytes），ingress pipeline 更新 */
 register<bit<32>>(MAX_PORTS) port_util;
 register<bit<48>>(MAX_PORTS) port_util_ts;     // last DRE update (us)
 register<bit<8>>(MAX_PORTS)  port_cost_shift;  // 0 = fastest link; written by controller
@@ -60,6 +60,28 @@ counter(MAX_PORTS, CounterType.packets_and_bytes) uplink_choice_counter;
 
 /* 事件計數（index = EV_*，見 defines.p4），除錯和驗收用 */
 counter(NUM_EVENTS, CounterType.packets) lb_event_counter;
+
+
+/*************************************************************************
+ *  DRE (bytes sent in roughly the last DRE_TAU_US)
+ *************************************************************************/
+#define DRE_DECAY(u, t, now) \
+    if (now - t >= DRE_TAU_US) { u = 0; } \
+    else { u = u - (bit<32>)(((bit<64>)u * (bit<64>)(now - t)) >> DRE_TAU_SHIFT); }
+
+control DreUpdate(in bit<32> port, in bit<32> add, in bit<48> now, out bit<32> util) {
+    bit<48> last;
+
+    apply {
+        port_util.read(util, port);
+        port_util_ts.read(last, port);
+        DRE_DECAY(util, last, now)
+        if (util < 64) { util = 0; }    // drop rounding residue
+        util = util + add;
+        port_util.write(port, util);
+        port_util_ts.write(port, now);
+    }
+}
 
 
 /*************************************************************************
@@ -215,6 +237,10 @@ control MyIngress(inout headers hdr,
 
     UplinkSelect() uplink_select;
     ProbeUpdate() probe_update;
+    DreUpdate() dre_probe;
+    DreUpdate() dre_data;
+    bit<8>  cost_shift;
+    bit<32> dre_out;
 
     apply {
         meta.need_uplink = 0;
@@ -241,7 +267,11 @@ control MyIngress(inout headers hdr,
         if (hdr.probe.isValid()) {
             hdr.probe.hop_count = hdr.probe.hop_count + 1;
             /* 資料往 src_leaf 方向走時，會從「probe 進來的這個 port」出去 */
-            port_util.read(meta.probe_util, (bit<32>)standard_metadata.ingress_port);
+            // decay only, so an idle port returns to 0
+            dre_probe.apply((bit<32>)standard_metadata.ingress_port, 0,
+                            standard_metadata.ingress_global_timestamp, meta.probe_util);
+            port_cost_shift.read(cost_shift, (bit<32>)standard_metadata.ingress_port);
+            meta.probe_util = meta.probe_util << cost_shift;
             if (meta.probe_util > hdr.probe.path_util) {
                 hdr.probe.path_util = meta.probe_util;
             }
@@ -280,6 +310,13 @@ control MyIngress(inout headers hdr,
                 }
                 uplink_choice_counter.count((bit<32>)standard_metadata.egress_spec);
             }
+
+            // skips dropped packets (egress_spec 511)
+            if ((bit<32>)standard_metadata.egress_spec < MAX_PORTS) {
+                dre_data.apply((bit<32>)standard_metadata.egress_spec,
+                               standard_metadata.packet_length,
+                               standard_metadata.ingress_global_timestamp, dre_out);
+            }
         } else {
             drop();
         }
@@ -302,19 +339,6 @@ control MyEgress(inout headers hdr,
         }
 
         if (standard_metadata.egress_port != CPU_PORT) {
-            /*
-             * TODO(P4) 壅塞度量測。目前用瞬時 queue depth（封包數），缺點：
-             *   - port 閒置時數值不會衰減；
-             *   - 一條沒塞滿 link 的 flow 不會產生 queue，「有一條 flow」和「全空」看起來一樣。
-             * 建議照 project-plan.md 第 4.3 節改成 DRE（利用率為主，qdepth 為輔）：
-             *   U = U - (U * dt >> TAU_SHIFT) + packet_length     // 讀取時也要先衰減
-             * 而且在 ingress（egress_spec 決定之後）更新，這樣同時起跑的第二條 flow
-             * 就看得到第一條 flow 剛選的 uplink，避免平手（project-plan.md R4）。
-             * 實測：top-level register 由 egress 寫、ingress 讀，p4c-bm2-ss 可以編譯並正常運作
-             * （回答 project-plan.md I2），所以 qdepth 可以保留當附加訊號。
-             */
-            port_util.write((bit<32>)standard_metadata.egress_port,
-                            (bit<32>)standard_metadata.deq_qdepth);
             egress_port_counter.count((bit<32>)standard_metadata.egress_port);
         }
     }
