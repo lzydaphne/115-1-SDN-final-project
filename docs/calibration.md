@@ -12,8 +12,8 @@
 |---|---|
 | 機器 | mininet-vm |
 | Docker image / OS | Ubuntu 20.04.1 LTS |
-| git commit | 6a4e3de |
-| 日期（Asia/Taipei） | 2026-12-15 |
+| git commit | f294426 |
+| 日期（Asia/Taipei） | 2026-12-18 |
 
 ## 結果
 
@@ -29,13 +29,13 @@ python3 -m workload.calibrate report results/<name>_ecmp/<timestamp>
 
 | 設定 | flows_finished / flows_expected | iter_times_s | iter_time_median_s | fct_mean_s | fct_p99_s | fct_min_s | fct_max_s |
 |---|---|---|---|---|---|---|---|
-| t12_single_unlimited | 1 / 1 | [24.741165] | 24.741164922714233 | 24.741165 | 24.741165 | 24.741165 | 24.741165 |
-| t12_perm2_unlimited | 20 / 32 | [72.031947, 80.015178, 71.059495] | 75.5373364686966 | 51.61564035 | 72.031947 | 32.409152 | 72.031947 |
-| t12_perm2_4x2 | 20 / 32 | [70.94224, 80.30411, 69.373701] | 74.83890545368195 | 52.9950108 | 70.942241 | 31.701763 | 70.942241 |
-| t12_perm2_q16 | 21 / 32 | [71.156173, 74.847261, 72.103675] | 73.47546803951263 | 52.888917619047625 | 71.156173 | 37.575149 | 71.156173 |
-| t12_perm2_q256 | 21 / 32 | [72.072356, 75.944022, 72.528281] | 74.23615157604218 | 52.22899695238096 | 72.072355 | 36.737607 | 72.072355 |
-| t12_perm2_pps500 | 30 / 32 | [72.797424, 79.280419, 90.086951, 65.816338] | 79.28041911125183 | 53.03416980000001 | 72.797425 | 33.548039 | 72.797425 |
-| t12_perm2_pps2000 | 18 / 32 | [71.622575, 81.329593, 64.726302] | 73.02794754505157 | 53.83854055555557 | 71.622575 | 37.141956 | 71.622575 |
+| t12_single_unlimited | 1 / 1 | [9.182798] | 9.182798147201538 | 9.182798 | 9.182798 | 9.182798 | 9.182798 |
+| t12_perm2_unlimited | 32 / 32 | [22.057037, 24.06787, 26.769778, 25.191187] | 25.191186904907227 | 18.133258937499996 | 22.056713 | 10.802434 | 22.056713 |
+| t12_perm2_4x2 | 32 / 32 | [23.436973, 23.964652, 26.263541, 24.105575] | 24.10557508468628 | 18.674049500000002 | 23.43677 | 12.568821 | 23.43677 |
+| t12_perm2_q16 | 32 / 32 | [22.226344, 23.498306, 27.510269, 25.74553] | 25.745530128479004 | 18.343764187500003 | 23.121074 | 11.508693 | 23.121074 |
+| t12_perm2_q256 | 32 / 32 | [22.543684, 25.16806, 26.227666, 26.18359] | 26.183590173721313 | 19.07394784375 | 22.937829 | 10.94141 | 22.937829 |
+| t12_perm2_pps500 | 32 / 32 | [25.117273, 26.769522, 30.171692, 24.734231] | 26.769521951675415 | 18.962377125 | 25.116947 | 12.311554 | 25.116947 |
+| t12_perm2_pps2000 | 32 / 32 | [22.960623, 25.103048, 27.1141, 25.444009] | 25.44400906562805 | 19.029249593750002 | 22.960052 | 12.169184 | 22.960052 |
 
 `port_stats.csv` 有的話，同一支 `report` 會印每個 port 的 `d_packets`、`d_bytes`、`packets_per_s`、`bytes_per_s`（第一筆和最後一筆樣本的差）。那是計數器的差，不是對原因的判斷。有需要再把那幾行貼在這張表下面。
 
@@ -45,260 +45,260 @@ python3 -m workload.calibrate report results/<name>_ecmp/<timestamp>
 
 ```
 port_deltas:
-  {"bytes_per_s": 7394.190871369294, "d_bytes": 153252, "d_packets": 2322, "dt_s": 20.726000000000003, "packets_per_s": 112.03319502074687, "port": 1, "switch": "leaf1"}
-  {"bytes_per_s": 339820.9012834121, "d_bytes": 7043128, "d_packets": 4652, "dt_s": 20.726000000000003, "packets_per_s": 224.45237865482966, "port": 3, "switch": "leaf1"}
-  {"bytes_per_s": 338725.1761073048, "d_bytes": 7020418, "d_packets": 4637, "dt_s": 20.726000000000003, "packets_per_s": 223.72865000482483, "port": 1, "switch": "leaf2"}
-  {"bytes_per_s": 7381.453247129209, "d_bytes": 152988, "d_packets": 2318, "dt_s": 20.726000000000003, "packets_per_s": 111.84020071407892, "port": 3, "switch": "leaf2"}
-  {"bytes_per_s": 7387.822059249252, "d_bytes": 153120, "d_packets": 2320, "dt_s": 20.726000000000003, "packets_per_s": 111.9366978674129, "port": 1, "switch": "spine1"}
-  {"bytes_per_s": 339017.36948760005, "d_bytes": 7026474, "d_packets": 4641, "dt_s": 20.726000000000003, "packets_per_s": 223.92164431149277, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 20077.170418006433, "d_bytes": 131124, "d_packets": 1986, "dt_s": 6.531, "packets_per_s": 304.0881947634359, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 919206.8595927117, "d_bytes": 6003340, "d_packets": 3970, "dt_s": 6.531, "packets_per_s": 607.870157709386, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 925929.5666819783, "d_bytes": 6047246, "d_packets": 3999, "dt_s": 6.531, "packets_per_s": 612.3105190629307, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 20257.234726688104, "d_bytes": 132300, "d_packets": 2004, "dt_s": 6.531, "packets_per_s": 306.8442811208085, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 20933.3838001514, "d_bytes": 165918, "d_packets": 2513, "dt_s": 7.926, "packets_per_s": 317.05778450668686, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 956479.9394398183, "d_bytes": 7581060, "d_packets": 5014, "dt_s": 7.926, "packets_per_s": 632.6015644713601, "port": 2, "switch": "spine1"}
 ```
 
 #### t12_perm2_unlimited
 
 ```
 port_deltas:
-  {"bytes_per_s": 48135.16491370172, "d_bytes": 8082183, "d_packets": 8812, "dt_s": 167.90599999999998, "packets_per_s": 52.48174573868713, "port": 1, "switch": "leaf1"}
-  {"bytes_per_s": 45477.30277655355, "d_bytes": 7635912, "d_packets": 7839, "dt_s": 167.90599999999998, "packets_per_s": 46.68683668242946, "port": 2, "switch": "leaf1"}
-  {"bytes_per_s": 63928.62077591034, "d_bytes": 10733999, "d_packets": 11170, "dt_s": 167.90599999999998, "packets_per_s": 66.5253177373054, "port": 3, "switch": "leaf1"}
-  {"bytes_per_s": 47850.45890490845, "d_bytes": 5333460, "d_packets": 5491, "dt_s": 111.46099999999998, "packets_per_s": 49.26386807941792, "port": 4, "switch": "leaf1"}
-  {"bytes_per_s": 50849.618238776464, "d_bytes": 8537956, "d_packets": 8507, "dt_s": 167.90599999999998, "packets_per_s": 50.66525317737306, "port": 1, "switch": "leaf2"}
-  {"bytes_per_s": 44953.736018963, "d_bytes": 7548002, "d_packets": 7580, "dt_s": 167.90599999999998, "packets_per_s": 45.144306933641445, "port": 2, "switch": "leaf2"}
-  {"bytes_per_s": 52261.95013876813, "d_bytes": 8775095, "d_packets": 9778, "dt_s": 167.90599999999998, "packets_per_s": 58.234964801734314, "port": 3, "switch": "leaf2"}
-  {"bytes_per_s": 31495.503436446586, "d_bytes": 5288284, "d_packets": 5713, "dt_s": 167.90599999999998, "packets_per_s": 34.024990173073036, "port": 4, "switch": "leaf2"}
-  {"bytes_per_s": 42830.70289328553, "d_bytes": 7191532, "d_packets": 7557, "dt_s": 167.90599999999998, "packets_per_s": 45.00732552737842, "port": 1, "switch": "leaf3"}
-  {"bytes_per_s": 40583.6896835134, "d_bytes": 6814245, "d_packets": 7547, "dt_s": 167.90599999999998, "packets_per_s": 44.94776839422058, "port": 2, "switch": "leaf3"}
-  {"bytes_per_s": 89240.36663371173, "d_bytes": 14983993, "d_packets": 12690, "dt_s": 167.90599999999998, "packets_per_s": 75.57800197729684, "port": 3, "switch": "leaf3"}
-  {"bytes_per_s": 1081.4205567400809, "d_bytes": 181577, "d_packets": 2751, "dt_s": 167.90599999999998, "packets_per_s": 16.384167331721322, "port": 4, "switch": "leaf3"}
-  {"bytes_per_s": 43475.78406965803, "d_bytes": 7299845, "d_packets": 7823, "dt_s": 167.90599999999998, "packets_per_s": 46.59154526937692, "port": 1, "switch": "leaf4"}
-  {"bytes_per_s": 47177.08717973152, "d_bytes": 7921316, "d_packets": 8247, "dt_s": 167.90599999999998, "packets_per_s": 49.11676771526926, "port": 2, "switch": "leaf4"}
-  {"bytes_per_s": 31454.2660774481, "d_bytes": 5281360, "d_packets": 6193, "dt_s": 167.90599999999998, "packets_per_s": 36.88373256464927, "port": 3, "switch": "leaf4"}
-  {"bytes_per_s": 61222.570962324164, "d_bytes": 10279637, "d_packets": 10027, "dt_s": 167.90599999999998, "packets_per_s": 59.71793741736449, "port": 4, "switch": "leaf4"}
-  {"bytes_per_s": 31652.4781723107, "d_bytes": 5314641, "d_packets": 7297, "dt_s": 167.90599999999998, "packets_per_s": 43.45884006527462, "port": 1, "switch": "spine1"}
-  {"bytes_per_s": 61319.11307517302, "d_bytes": 10295847, "d_packets": 9491, "dt_s": 167.90599999999998, "packets_per_s": 56.52567508010435, "port": 2, "switch": "spine1"}
-  {"bytes_per_s": 52571.14099555704, "d_bytes": 8827010, "d_packets": 8700, "dt_s": 167.90599999999998, "packets_per_s": 51.81470584731934, "port": 3, "switch": "spine1"}
-  {"bytes_per_s": 89740.44405798483, "d_bytes": 15067959, "d_packets": 14122, "dt_s": 167.90599999999998, "packets_per_s": 84.10658344549928, "port": 4, "switch": "spine1"}
-  {"bytes_per_s": 60674.78231867831, "d_bytes": 10187660, "d_packets": 9285, "dt_s": 167.90599999999998, "packets_per_s": 55.298798137052884, "port": 1, "switch": "spine2"}
-  {"bytes_per_s": 36137.285147642135, "d_bytes": 6067667, "d_packets": 6714, "dt_s": 167.90599999999998, "packets_per_s": 39.986659202172646, "port": 2, "switch": "spine2"}
-  {"bytes_per_s": 29358.63518873656, "d_bytes": 4929491, "d_packets": 6166, "dt_s": 167.90599999999998, "packets_per_s": 36.72292830512311, "port": 3, "switch": "spine2"}
-  {"bytes_per_s": 1075.503958144545, "d_bytes": 125806, "d_packets": 1906, "dt_s": 116.97399999999999, "packets_per_s": 16.29421922820456, "port": 4, "switch": "spine2"}
+  {"bytes_per_s": 130778.23231375494, "d_bytes": 10453758, "d_packets": 10449, "dt_s": 79.93499999999999, "packets_per_s": 130.71870895102273, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 131517.5329955589, "d_bytes": 10512854, "d_packets": 10533, "dt_s": 79.93499999999999, "packets_per_s": 131.76956276975045, "port": 2, "switch": "leaf1"}
+  {"bytes_per_s": 130790.94264089575, "d_bytes": 10454774, "d_packets": 12118, "dt_s": 79.93499999999999, "packets_per_s": 151.59817351598176, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 172743.0764206401, "d_bytes": 10578786, "d_packets": 8746, "dt_s": 61.239999999999995, "packets_per_s": 142.81515349444808, "port": 4, "switch": "leaf1"}
+  {"bytes_per_s": 131491.8120973291, "d_bytes": 10510798, "d_packets": 10437, "dt_s": 79.93499999999999, "packets_per_s": 130.56858697691877, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 131167.88640770628, "d_bytes": 10484905, "d_packets": 10315, "dt_s": 79.93499999999999, "packets_per_s": 129.04234690686184, "port": 2, "switch": "leaf2"}
+  {"bytes_per_s": 131662.9636579721, "d_bytes": 10524479, "d_packets": 11353, "dt_s": 79.93499999999999, "packets_per_s": 142.02789766685433, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 123088.52192406332, "d_bytes": 9839081, "d_packets": 9221, "dt_s": 79.93499999999999, "packets_per_s": 115.35622693438421, "port": 4, "switch": "leaf2"}
+  {"bytes_per_s": 128262.788515669, "d_bytes": 10252686, "d_packets": 10297, "dt_s": 79.93499999999999, "packets_per_s": 128.81716394570591, "port": 1, "switch": "leaf3"}
+  {"bytes_per_s": 125431.62569587793, "d_bytes": 10026377, "d_packets": 10019, "dt_s": 79.93499999999999, "packets_per_s": 125.3393382122975, "port": 2, "switch": "leaf3"}
+  {"bytes_per_s": 224578.5951085257, "d_bytes": 17951690, "d_packets": 15595, "dt_s": 79.93499999999999, "packets_per_s": 195.09601551260403, "port": 3, "switch": "leaf3"}
+  {"bytes_per_s": 30144.229686620383, "d_bytes": 2409579, "d_packets": 4718, "dt_s": 79.93499999999999, "packets_per_s": 59.02295615187341, "port": 4, "switch": "leaf3"}
+  {"bytes_per_s": 129886.35766560333, "d_bytes": 10382466, "d_packets": 10291, "dt_s": 79.93499999999999, "packets_per_s": 128.74210295865393, "port": 1, "switch": "leaf4"}
+  {"bytes_per_s": 125716.19440795649, "d_bytes": 10049124, "d_packets": 10166, "dt_s": 79.93499999999999, "packets_per_s": 127.17833239507101, "port": 2, "switch": "leaf4"}
+  {"bytes_per_s": 63804.903984487406, "d_bytes": 5100245, "d_packets": 6081, "dt_s": 79.93499999999999, "packets_per_s": 76.07431037718148, "port": 3, "switch": "leaf4"}
+  {"bytes_per_s": 194424.9452680303, "d_bytes": 15541358, "d_packets": 14451, "dt_s": 79.93499999999999, "packets_per_s": 180.78438731469322, "port": 4, "switch": "leaf4"}
+  {"bytes_per_s": 67236.88283830395, "d_bytes": 5516719, "d_packets": 8113, "dt_s": 82.04899999999999, "packets_per_s": 98.87993759826446, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 130165.16959377934, "d_bytes": 10679922, "d_packets": 10717, "dt_s": 82.04899999999999, "packets_per_s": 130.61707028726738, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 129596.15595558753, "d_bytes": 10633235, "d_packets": 9812, "dt_s": 82.04899999999999, "packets_per_s": 119.58707601555169, "port": 3, "switch": "spine1"}
+  {"bytes_per_s": 227252.10544918283, "d_bytes": 18645808, "d_packets": 17753, "dt_s": 82.04899999999999, "packets_per_s": 216.37070531024145, "port": 4, "switch": "spine1"}
+  {"bytes_per_s": 192384.09974527417, "d_bytes": 15784923, "d_packets": 13192, "dt_s": 82.04899999999999, "packets_per_s": 160.78197174858929, "port": 1, "switch": "spine2"}
+  {"bytes_per_s": 130381.36966934394, "d_bytes": 10697661, "d_packets": 10547, "dt_s": 82.04899999999999, "packets_per_s": 128.54513766164123, "port": 2, "switch": "spine2"}
+  {"bytes_per_s": 128471.15747906739, "d_bytes": 10540930, "d_packets": 11327, "dt_s": 82.04899999999999, "packets_per_s": 138.05165206157298, "port": 3, "switch": "spine2"}
+  {"bytes_per_s": 40646.86791025964, "d_bytes": 2579938, "d_packets": 3438, "dt_s": 63.471999999999994, "packets_per_s": 54.165616334761786, "port": 4, "switch": "spine2"}
 ```
 
 #### t12_perm2_4x2
 
 ```
 port_deltas:
-  {"bytes_per_s": 47413.335606292174, "d_bytes": 8065767, "d_packets": 8570, "dt_s": 170.116, "packets_per_s": 50.37738954595687, "port": 1, "switch": "leaf1"}
-  {"bytes_per_s": 44651.66121940323, "d_bytes": 7595962, "d_packets": 7782, "dt_s": 170.116, "packets_per_s": 45.74525617813727, "port": 2, "switch": "leaf1"}
-  {"bytes_per_s": 63050.929953678664, "d_bytes": 10725972, "d_packets": 10976, "dt_s": 170.116, "packets_per_s": 64.52068000658373, "port": 3, "switch": "leaf1"}
-  {"bytes_per_s": 48480.33302497687, "d_bytes": 5240724, "d_packets": 5347, "dt_s": 108.10000000000001, "packets_per_s": 49.46345975948196, "port": 4, "switch": "leaf1"}
-  {"bytes_per_s": 49965.464741705655, "d_bytes": 8499925, "d_packets": 8633, "dt_s": 170.116, "packets_per_s": 50.74772508170895, "port": 1, "switch": "leaf2"}
-  {"bytes_per_s": 44230.113569564295, "d_bytes": 7524250, "d_packets": 7596, "dt_s": 170.116, "packets_per_s": 44.651884596393046, "port": 2, "switch": "leaf2"}
-  {"bytes_per_s": 51508.729337628436, "d_bytes": 8762459, "d_packets": 9660, "dt_s": 170.116, "packets_per_s": 56.7847821486515, "port": 3, "switch": "leaf2"}
-  {"bytes_per_s": 31136.048343483268, "d_bytes": 5296740, "d_packets": 5753, "dt_s": 170.116, "packets_per_s": 33.818100590185516, "port": 4, "switch": "leaf2"}
-  {"bytes_per_s": 42249.24169390298, "d_bytes": 7187272, "d_packets": 7755, "dt_s": 170.116, "packets_per_s": 45.58654094852923, "port": 1, "switch": "leaf3"}
-  {"bytes_per_s": 40138.88170424886, "d_bytes": 6828266, "d_packets": 7406, "dt_s": 170.116, "packets_per_s": 43.534999647299486, "port": 2, "switch": "leaf3"}
-  {"bytes_per_s": 87593.4950269228, "d_bytes": 14901055, "d_packets": 12709, "dt_s": 170.116, "packets_per_s": 74.70784641068447, "port": 3, "switch": "leaf3"}
-  {"bytes_per_s": 1103.4588163370875, "d_bytes": 187716, "d_packets": 2844, "dt_s": 170.116, "packets_per_s": 16.718004185379385, "port": 4, "switch": "leaf3"}
-  {"bytes_per_s": 42558.08977403654, "d_bytes": 7239812, "d_packets": 7798, "dt_s": 170.116, "packets_per_s": 45.83930964753462, "port": 1, "switch": "leaf4"}
-  {"bytes_per_s": 46299.32516635707, "d_bytes": 7876256, "d_packets": 8015, "dt_s": 170.116, "packets_per_s": 47.114909826236214, "port": 2, "switch": "leaf4"}
-  {"bytes_per_s": 30996.11441604552, "d_bytes": 5272935, "d_packets": 6065, "dt_s": 170.116, "packets_per_s": 35.65214324343389, "port": 3, "switch": "leaf4"}
-  {"bytes_per_s": 60186.913635401725, "d_bytes": 10238757, "d_packets": 9997, "dt_s": 170.116, "packets_per_s": 58.765783347833235, "port": 4, "switch": "leaf4"}
-  {"bytes_per_s": 31305.738437301603, "d_bytes": 5325607, "d_packets": 7148, "dt_s": 170.116, "packets_per_s": 42.01838745326718, "port": 1, "switch": "spine1"}
-  {"bytes_per_s": 60709.52173810811, "d_bytes": 10327661, "d_packets": 9564, "dt_s": 170.116, "packets_per_s": 56.22046133226739, "port": 2, "switch": "spine1"}
-  {"bytes_per_s": 51575.095816971945, "d_bytes": 8773749, "d_packets": 8618, "dt_s": 170.116, "packets_per_s": 50.65954995414893, "port": 3, "switch": "spine1"}
-  {"bytes_per_s": 88311.69319758282, "d_bytes": 15023232, "d_packets": 13924, "dt_s": 170.116, "packets_per_s": 81.85003174304592, "port": 4, "switch": "spine1"}
-  {"bytes_per_s": 59885.19598391685, "d_bytes": 10187430, "d_packets": 9224, "dt_s": 170.116, "packets_per_s": 54.22182510757365, "port": 1, "switch": "spine2"}
-  {"bytes_per_s": 35210.091937266334, "d_bytes": 5989800, "d_packets": 6780, "dt_s": 170.116, "packets_per_s": 39.855157657128075, "port": 2, "switch": "spine2"}
-  {"bytes_per_s": 29492.328763902275, "d_bytes": 5017117, "d_packets": 6343, "dt_s": 170.116, "packets_per_s": 37.286322274212885, "port": 3, "switch": "spine2"}
-  {"bytes_per_s": 1028.2024549014798, "d_bytes": 117358, "d_packets": 1778, "dt_s": 114.13900000000001, "packets_per_s": 15.577497612560123, "port": 4, "switch": "spine2"}
+  {"bytes_per_s": 130120.81344117034, "d_bytes": 10602374, "d_packets": 10639, "dt_s": 81.481, "packets_per_s": 130.5703170064187, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 130407.62877235185, "d_bytes": 10625744, "d_packets": 10598, "dt_s": 81.481, "packets_per_s": 130.06713221487217, "port": 2, "switch": "leaf1"}
+  {"bytes_per_s": 130172.45738270272, "d_bytes": 10606582, "d_packets": 12356, "dt_s": 81.481, "packets_per_s": 151.6427142524024, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 170951.21793629255, "d_bytes": 10583248, "d_packets": 8835, "dt_s": 61.908, "packets_per_s": 142.7117658460942, "port": 4, "switch": "leaf1"}
+  {"bytes_per_s": 129636.03784931457, "d_bytes": 10562874, "d_packets": 10589, "dt_s": 81.481, "packets_per_s": 129.95667701672784, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 129551.90780672796, "d_bytes": 10556019, "d_packets": 10310, "dt_s": 81.481, "packets_per_s": 126.5325658742529, "port": 2, "switch": "leaf2"}
+  {"bytes_per_s": 130120.82571397013, "d_bytes": 10602375, "d_packets": 11429, "dt_s": 81.481, "packets_per_s": 140.26582884353408, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 118854.37095764658, "d_bytes": 9684373, "d_packets": 9159, "dt_s": 81.481, "packets_per_s": 112.40657331156957, "port": 4, "switch": "leaf2"}
+  {"bytes_per_s": 128305.34725887017, "d_bytes": 10454448, "d_packets": 10460, "dt_s": 81.481, "packets_per_s": 128.37348584332545, "port": 1, "switch": "leaf3"}
+  {"bytes_per_s": 120365.47170506009, "d_bytes": 9807499, "d_packets": 9840, "dt_s": 81.481, "packets_per_s": 120.76434997115894, "port": 2, "switch": "leaf3"}
+  {"bytes_per_s": 223832.1080988206, "d_bytes": 18238064, "d_packets": 15788, "dt_s": 81.481, "packets_per_s": 193.76296314478222, "port": 3, "switch": "leaf3"}
+  {"bytes_per_s": 26256.759244486446, "d_bytes": 2139427, "d_packets": 4530, "dt_s": 81.481, "packets_per_s": 55.59578306599085, "port": 4, "switch": "leaf3"}
+  {"bytes_per_s": 128718.52333672882, "d_bytes": 10488114, "d_packets": 10451, "dt_s": 81.481, "packets_per_s": 128.2630306451811, "port": 1, "switch": "leaf4"}
+  {"bytes_per_s": 121276.12572256109, "d_bytes": 9881700, "d_packets": 10080, "dt_s": 81.481, "packets_per_s": 123.709821921675, "port": 2, "switch": "leaf4"}
+  {"bytes_per_s": 63709.245100084685, "d_bytes": 5191093, "d_packets": 6127, "dt_s": 81.481, "packets_per_s": 75.19544433671653, "port": 3, "switch": "leaf4"}
+  {"bytes_per_s": 192646.06472674612, "d_bytes": 15696994, "d_packets": 14551, "dt_s": 81.481, "packets_per_s": 178.58150979983066, "port": 4, "switch": "leaf4"}
+  {"bytes_per_s": 64409.62923871823, "d_bytes": 5248161, "d_packets": 7708, "dt_s": 81.481, "packets_per_s": 94.59874081074116, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 124159.64457971798, "d_bytes": 10116652, "d_packets": 10374, "dt_s": 81.481, "packets_per_s": 127.31802506105718, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 126812.12798075625, "d_bytes": 10332779, "d_packets": 9604, "dt_s": 81.481, "packets_per_s": 117.86796921981812, "port": 3, "switch": "spine1"}
+  {"bytes_per_s": 222509.9839226323, "d_bytes": 18130336, "d_packets": 17249, "dt_s": 81.481, "packets_per_s": 211.69352364354882, "port": 4, "switch": "spine1"}
+  {"bytes_per_s": 190176.59331623325, "d_bytes": 15495779, "d_packets": 13060, "dt_s": 81.481, "packets_per_s": 160.28276530724955, "port": 1, "switch": "spine2"}
+  {"bytes_per_s": 131030.28926989115, "d_bytes": 10676479, "d_packets": 10248, "dt_s": 81.481, "packets_per_s": 125.77165228703625, "port": 2, "switch": "spine2"}
+  {"bytes_per_s": 120823.1612277709, "d_bytes": 9844792, "d_packets": 10580, "dt_s": 81.481, "packets_per_s": 129.84622181858347, "port": 3, "switch": "spine2"}
+  {"bytes_per_s": 36784.93894165536, "d_bytes": 2277282, "d_packets": 3108, "dt_s": 61.908, "packets_per_s": 50.203527815468114, "port": 4, "switch": "spine2"}
 ```
 
 #### t12_perm2_q16
 
 ```
 port_deltas:
-  {"bytes_per_s": 48363.91549089846, "d_bytes": 7938840, "d_packets": 8337, "dt_s": 164.148, "packets_per_s": 50.78953139849404, "port": 1, "switch": "leaf1"}
-  {"bytes_per_s": 45231.09632770427, "d_bytes": 7424594, "d_packets": 7692, "dt_s": 164.148, "packets_per_s": 46.86015059580379, "port": 2, "switch": "leaf1"}
-  {"bytes_per_s": 63072.635670248805, "d_bytes": 10353247, "d_packets": 10694, "dt_s": 164.148, "packets_per_s": 65.14852450227843, "port": 3, "switch": "leaf1"}
-  {"bytes_per_s": 44323.78194239462, "d_bytes": 4775134, "d_packets": 5138, "dt_s": 107.733, "packets_per_s": 47.69197924498528, "port": 4, "switch": "leaf1"}
-  {"bytes_per_s": 47117.10163998343, "d_bytes": 7734178, "d_packets": 7850, "dt_s": 164.148, "packets_per_s": 47.8226965908814, "port": 1, "switch": "leaf2"}
-  {"bytes_per_s": 45089.57769817482, "d_bytes": 7401364, "d_packets": 7453, "dt_s": 164.148, "packets_per_s": 45.4041474766674, "port": 2, "switch": "leaf2"}
-  {"bytes_per_s": 51527.152325949755, "d_bytes": 8458079, "d_packets": 9466, "dt_s": 164.148, "packets_per_s": 57.667470819016984, "port": 3, "switch": "leaf2"}
-  {"bytes_per_s": 31353.236104003703, "d_bytes": 5146571, "d_packets": 5365, "dt_s": 164.148, "packets_per_s": 32.683919389818946, "port": 4, "switch": "leaf2"}
-  {"bytes_per_s": 42078.928771596366, "d_bytes": 6907172, "d_packets": 7351, "dt_s": 164.148, "packets_per_s": 44.78275702414894, "port": 1, "switch": "leaf3"}
-  {"bytes_per_s": 40312.48629285767, "d_bytes": 6617214, "d_packets": 7192, "dt_s": 164.148, "packets_per_s": 43.81411896581134, "port": 2, "switch": "leaf3"}
-  {"bytes_per_s": 87693.79462436338, "d_bytes": 14394761, "d_packets": 12044, "dt_s": 164.148, "packets_per_s": 73.37280990325803, "port": 3, "switch": "leaf3"}
-  {"bytes_per_s": 1101.3536564563688, "d_bytes": 180785, "d_packets": 2739, "dt_s": 164.148, "packets_per_s": 16.68616126909862, "port": 4, "switch": "leaf3"}
-  {"bytes_per_s": 43211.43723956429, "d_bytes": 7093071, "d_packets": 7616, "dt_s": 164.148, "packets_per_s": 46.39715378804494, "port": 1, "switch": "leaf4"}
-  {"bytes_per_s": 45485.756756098155, "d_bytes": 7466396, "d_packets": 7721, "dt_s": 164.148, "packets_per_s": 47.03682043034335, "port": 2, "switch": "leaf4"}
-  {"bytes_per_s": 31663.772936618174, "d_bytes": 5197545, "d_packets": 5910, "dt_s": 164.148, "packets_per_s": 36.00409386651071, "port": 3, "switch": "leaf4"}
-  {"bytes_per_s": 60490.977654311966, "d_bytes": 9929473, "d_packets": 9743, "dt_s": 164.148, "packets_per_s": 59.3549723420328, "port": 4, "switch": "leaf4"}
-  {"bytes_per_s": 32046.780953773425, "d_bytes": 5260415, "d_packets": 7104, "dt_s": 164.148, "packets_per_s": 43.27801739893267, "port": 1, "switch": "spine1"}
-  {"bytes_per_s": 61958.32419523844, "d_bytes": 10170335, "d_packets": 9253, "dt_s": 164.148, "packets_per_s": 56.369861344640206, "port": 2, "switch": "spine1"}
-  {"bytes_per_s": 51288.20942076662, "d_bytes": 8418857, "d_packets": 8264, "dt_s": 164.148, "packets_per_s": 50.34481078051515, "port": 3, "switch": "spine1"}
-  {"bytes_per_s": 87831.46306991253, "d_bytes": 14417359, "d_packets": 13352, "dt_s": 164.148, "packets_per_s": 81.34122864731827, "port": 4, "switch": "spine1"}
-  {"bytes_per_s": 60173.61161878305, "d_bytes": 9877378, "d_packets": 8880, "dt_s": 164.148, "packets_per_s": 54.09752174866584, "port": 1, "switch": "spine2"}
-  {"bytes_per_s": 31580.55535248678, "d_bytes": 5183885, "d_packets": 6115, "dt_s": 164.148, "packets_per_s": 37.252966834807616, "port": 2, "switch": "spine2"}
-  {"bytes_per_s": 29567.627994249095, "d_bytes": 4853467, "d_packets": 6036, "dt_s": 164.148, "packets_per_s": 36.771693837268806, "port": 3, "switch": "spine2"}
-  {"bytes_per_s": 1118.6040778955523, "d_bytes": 127060, "d_packets": 1925, "dt_s": 113.58800000000001, "packets_per_s": 16.947212733739477, "port": 4, "switch": "spine2"}
+  {"bytes_per_s": 128459.43623446257, "d_bytes": 10613704, "d_packets": 10574, "dt_s": 82.62299999999999, "packets_per_s": 127.97889207605633, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 129053.65334107938, "d_bytes": 10662800, "d_packets": 10658, "dt_s": 82.62299999999999, "packets_per_s": 128.99555813756461, "port": 2, "switch": "leaf1"}
+  {"bytes_per_s": 129564.23756096972, "d_bytes": 10704986, "d_packets": 12396, "dt_s": 82.62299999999999, "packets_per_s": 150.03086307686723, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 167524.0278216883, "d_bytes": 10597570, "d_packets": 8804, "dt_s": 63.25999999999999, "packets_per_s": 139.17167246285175, "port": 4, "switch": "leaf1"}
+  {"bytes_per_s": 128455.15171320336, "d_bytes": 10613350, "d_packets": 10571, "dt_s": 82.62299999999999, "packets_per_s": 127.9425825738596, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 128443.39953765902, "d_bytes": 10612379, "d_packets": 10492, "dt_s": 82.62299999999999, "packets_per_s": 126.98643234934583, "port": 2, "switch": "leaf2"}
+  {"bytes_per_s": 129299.06926642703, "d_bytes": 10683077, "d_packets": 11466, "dt_s": 82.62299999999999, "packets_per_s": 138.7749173958825, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 121763.29835517956, "d_bytes": 10060449, "d_packets": 9359, "dt_s": 82.62299999999999, "packets_per_s": 113.27354368638274, "port": 4, "switch": "leaf2"}
+  {"bytes_per_s": 126137.46777531682, "d_bytes": 10421856, "d_packets": 10526, "dt_s": 82.62299999999999, "packets_per_s": 127.39794004090872, "port": 1, "switch": "leaf3"}
+  {"bytes_per_s": 123707.28489645742, "d_bytes": 10221067, "d_packets": 10240, "dt_s": 82.62299999999999, "packets_per_s": 123.93643416482095, "port": 2, "switch": "leaf3"}
+  {"bytes_per_s": 221592.3653220048, "d_bytes": 18308626, "d_packets": 15839, "dt_s": 82.62299999999999, "packets_per_s": 191.7020684313085, "port": 3, "switch": "leaf3"}
+  {"bytes_per_s": 30597.787540999485, "d_bytes": 2528081, "d_packets": 4937, "dt_s": 82.62299999999999, "packets_per_s": 59.75333744841026, "port": 4, "switch": "leaf3"}
+  {"bytes_per_s": 126898.0792273338, "d_bytes": 10484700, "d_packets": 10418, "dt_s": 82.62299999999999, "packets_per_s": 126.09079796182662, "port": 1, "switch": "leaf4"}
+  {"bytes_per_s": 124323.29980755966, "d_bytes": 10271964, "d_packets": 10312, "dt_s": 82.62299999999999, "packets_per_s": 124.80786221754235, "port": 2, "switch": "leaf4"}
+  {"bytes_per_s": 63231.38835433234, "d_bytes": 5224367, "d_packets": 6222, "dt_s": 82.62299999999999, "packets_per_s": 75.30590755600741, "port": 3, "switch": "leaf4"}
+  {"bytes_per_s": 190000.121031674, "d_bytes": 15698380, "d_packets": 14764, "dt_s": 82.62299999999999, "packets_per_s": 178.69116347748206, "port": 4, "switch": "leaf4"}
+  {"bytes_per_s": 64134.429880299685, "d_bytes": 5298979, "d_packets": 7797, "dt_s": 82.62299999999999, "packets_per_s": 94.36839620928798, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 124056.98171211408, "d_bytes": 10249960, "d_packets": 10438, "dt_s": 82.62299999999999, "packets_per_s": 126.33286130980478, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 125953.99586071676, "d_bytes": 10406697, "d_packets": 9665, "dt_s": 82.62299999999999, "packets_per_s": 116.97711291044868, "port": 3, "switch": "spine1"}
+  {"bytes_per_s": 219648.45139973133, "d_bytes": 18148014, "d_packets": 17222, "dt_s": 82.62299999999999, "packets_per_s": 208.44074894399867, "port": 4, "switch": "spine1"}
+  {"bytes_per_s": 186588.8796097939, "d_bytes": 15416533, "d_packets": 12943, "dt_s": 82.62299999999999, "packets_per_s": 156.65129564407007, "port": 1, "switch": "spine2"}
+  {"bytes_per_s": 129275.75856601674, "d_bytes": 10681151, "d_packets": 10300, "dt_s": 82.62299999999999, "packets_per_s": 124.66262420875545, "port": 2, "switch": "spine2"}
+  {"bytes_per_s": 121156.40923229611, "d_bytes": 10010306, "d_packets": 10925, "dt_s": 82.62299999999999, "packets_per_s": 132.22710383307313, "port": 3, "switch": "spine2"}
+  {"bytes_per_s": 41922.036041732536, "d_bytes": 2651988, "d_packets": 3323, "dt_s": 63.25999999999999, "packets_per_s": 52.52924438823902, "port": 4, "switch": "spine2"}
 ```
 
 #### t12_perm2_q256
 
 ```
 port_deltas:
-  {"bytes_per_s": 46942.46970535386, "d_bytes": 7550086, "d_packets": 8152, "dt_s": 160.83700000000002, "packets_per_s": 50.68485485304998, "port": 1, "switch": "leaf1"}
-  {"bytes_per_s": 46029.03979043939, "d_bytes": 7766664, "d_packets": 8043, "dt_s": 168.734, "packets_per_s": 47.6667417355127, "port": 2, "switch": "leaf1"}
-  {"bytes_per_s": 63641.80307466189, "d_bytes": 10738536, "d_packets": 11188, "dt_s": 168.734, "packets_per_s": 66.30554600732513, "port": 3, "switch": "leaf1"}
-  {"bytes_per_s": 44779.20903554109, "d_bytes": 5051050, "d_packets": 5316, "dt_s": 112.799, "packets_per_s": 47.128077376572485, "port": 4, "switch": "leaf1"}
-  {"bytes_per_s": 47435.00420780637, "d_bytes": 8003898, "d_packets": 8094, "dt_s": 168.734, "packets_per_s": 47.96899261559614, "port": 1, "switch": "leaf2"}
-  {"bytes_per_s": 46082.484857823554, "d_bytes": 7775682, "d_packets": 7756, "dt_s": 168.734, "packets_per_s": 45.965839724062725, "port": 2, "switch": "leaf2"}
-  {"bytes_per_s": 51592.702122867944, "d_bytes": 8705443, "d_packets": 9820, "dt_s": 168.734, "packets_per_s": 58.198110635675086, "port": 3, "switch": "leaf2"}
-  {"bytes_per_s": 31351.25108158403, "d_bytes": 5290022, "d_packets": 5556, "dt_s": 168.734, "packets_per_s": 32.92756646556118, "port": 4, "switch": "leaf2"}
-  {"bytes_per_s": 42167.56551732312, "d_bytes": 7115102, "d_packets": 7466, "dt_s": 168.734, "packets_per_s": 44.24715824907843, "port": 1, "switch": "leaf3"}
-  {"bytes_per_s": 40371.30631645074, "d_bytes": 6812012, "d_packets": 7423, "dt_s": 168.734, "packets_per_s": 43.992319271753175, "port": 2, "switch": "leaf3"}
-  {"bytes_per_s": 88020.96198750696, "d_bytes": 14852129, "d_packets": 12392, "dt_s": 168.734, "packets_per_s": 73.44103737243235, "port": 3, "switch": "leaf3"}
-  {"bytes_per_s": 1103.4942572332784, "d_bytes": 186197, "d_packets": 2821, "dt_s": 168.734, "packets_per_s": 16.718622210105845, "port": 4, "switch": "leaf3"}
-  {"bytes_per_s": 43410.67597520357, "d_bytes": 7324857, "d_packets": 7771, "dt_s": 168.734, "packets_per_s": 46.05473704173433, "port": 1, "switch": "leaf4"}
-  {"bytes_per_s": 46066.24035464103, "d_bytes": 7772941, "d_packets": 8117, "dt_s": 168.734, "packets_per_s": 48.10530183602593, "port": 2, "switch": "leaf4"}
-  {"bytes_per_s": 31094.82973200422, "d_bytes": 5246755, "d_packets": 6085, "dt_s": 168.734, "packets_per_s": 36.062678535446324, "port": 3, "switch": "leaf4"}
-  {"bytes_per_s": 61586.72822312041, "d_bytes": 10391775, "d_packets": 10078, "dt_s": 168.734, "packets_per_s": 59.727144499626625, "port": 4, "switch": "leaf4"}
-  {"bytes_per_s": 31514.413218438487, "d_bytes": 5317553, "d_packets": 7443, "dt_s": 168.734, "packets_per_s": 44.11084902864864, "port": 1, "switch": "spine1"}
-  {"bytes_per_s": 61107.06200291583, "d_bytes": 10310839, "d_packets": 9411, "dt_s": 168.734, "packets_per_s": 55.77417710716275, "port": 2, "switch": "spine1"}
-  {"bytes_per_s": 51758.91640096246, "d_bytes": 8733489, "d_packets": 8504, "dt_s": 168.734, "packets_per_s": 50.39885263195325, "port": 3, "switch": "spine1"}
-  {"bytes_per_s": 88809.10782651984, "d_bytes": 14985116, "d_packets": 13952, "dt_s": 168.734, "packets_per_s": 82.6863584102789, "port": 4, "switch": "spine1"}
-  {"bytes_per_s": 60633.71934524162, "d_bytes": 10230970, "d_packets": 9180, "dt_s": 168.734, "packets_per_s": 54.40515841502009, "port": 1, "switch": "spine2"}
-  {"bytes_per_s": 34467.712494221676, "d_bytes": 5815875, "d_packets": 6602, "dt_s": 168.734, "packets_per_s": 39.126672751194185, "port": 2, "switch": "spine2"}
-  {"bytes_per_s": 29572.62318204985, "d_bytes": 4989907, "d_packets": 6202, "dt_s": 168.734, "packets_per_s": 36.756077613284816, "port": 3, "switch": "spine2"}
-  {"bytes_per_s": 1040.4170249736255, "d_bytes": 117358, "d_packets": 1778, "dt_s": 112.799, "packets_per_s": 15.7625510864458, "port": 4, "switch": "spine2"}
+  {"bytes_per_s": 128460.46657650695, "d_bytes": 10638582, "d_packets": 10683, "dt_s": 82.816, "packets_per_s": 128.99681221020091, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 128693.24768160742, "d_bytes": 10657860, "d_packets": 10646, "dt_s": 82.816, "packets_per_s": 128.55003863987636, "port": 2, "switch": "leaf1"}
+  {"bytes_per_s": 129096.81704018547, "d_bytes": 10691282, "d_packets": 12468, "dt_s": 82.816, "packets_per_s": 150.55061823802163, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 174028.40591158948, "d_bytes": 10574314, "d_packets": 8700, "dt_s": 60.762, "packets_per_s": 143.18159375925742, "port": 4, "switch": "leaf1"}
+  {"bytes_per_s": 128261.53158809891, "d_bytes": 10622107, "d_packets": 10682, "dt_s": 82.816, "packets_per_s": 128.9847372488408, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 128024.71744590417, "d_bytes": 10602495, "d_packets": 10290, "dt_s": 82.816, "packets_per_s": 124.25135239567233, "port": 2, "switch": "leaf2"}
+  {"bytes_per_s": 128940.36176584235, "d_bytes": 10678325, "d_packets": 11578, "dt_s": 82.816, "packets_per_s": 139.80390262751158, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 116031.76922333849, "d_bytes": 9609287, "d_packets": 9086, "dt_s": 82.816, "packets_per_s": 109.71309891808346, "port": 4, "switch": "leaf2"}
+  {"bytes_per_s": 127444.75705177743, "d_bytes": 10554465, "d_packets": 10539, "dt_s": 82.816, "packets_per_s": 127.25801777434312, "port": 1, "switch": "leaf3"}
+  {"bytes_per_s": 117164.83529752704, "d_bytes": 9703123, "d_packets": 9772, "dt_s": 82.816, "packets_per_s": 117.99652241112828, "port": 2, "switch": "leaf3"}
+  {"bytes_per_s": 220025.41779366304, "d_bytes": 18221625, "d_packets": 15835, "dt_s": 82.816, "packets_per_s": 191.20701313755796, "port": 3, "switch": "leaf3"}
+  {"bytes_per_s": 24305.170498454405, "d_bytes": 2012857, "d_packets": 4455, "dt_s": 82.816, "packets_per_s": 53.793952859350846, "port": 4, "switch": "leaf3"}
+  {"bytes_per_s": 126889.70730293663, "d_bytes": 10508498, "d_packets": 10467, "dt_s": 82.816, "packets_per_s": 126.38862055641421, "port": 1, "switch": "leaf4"}
+  {"bytes_per_s": 118221.55139103555, "d_bytes": 9790636, "d_packets": 10096, "dt_s": 82.816, "packets_per_s": 121.90880989180835, "port": 2, "switch": "leaf4"}
+  {"bytes_per_s": 63046.69387557959, "d_bytes": 5221275, "d_packets": 6160, "dt_s": 82.816, "packets_per_s": 74.38176197836167, "port": 3, "switch": "leaf4"}
+  {"bytes_per_s": 190079.71889489953, "d_bytes": 15741642, "d_packets": 14613, "dt_s": 82.816, "packets_per_s": 176.45141035548687, "port": 4, "switch": "leaf4"}
+  {"bytes_per_s": 64052.07930834621, "d_bytes": 5304537, "d_packets": 7846, "dt_s": 82.816, "packets_per_s": 94.74014683153014, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 124606.4045595054, "d_bytes": 10319404, "d_packets": 10542, "dt_s": 82.816, "packets_per_s": 127.29424265842349, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 125966.75763137557, "d_bytes": 10432063, "d_packets": 9704, "dt_s": 82.816, "packets_per_s": 117.17542503863987, "port": 3, "switch": "spine1"}
+  {"bytes_per_s": 219705.539992272, "d_bytes": 18195134, "d_packets": 17396, "dt_s": 82.816, "packets_per_s": 210.05602782071097, "port": 4, "switch": "spine1"}
+  {"bytes_per_s": 187380.37335780525, "d_bytes": 15518093, "d_packets": 13069, "dt_s": 82.816, "packets_per_s": 157.80767001545595, "port": 1, "switch": "spine2"}
+  {"bytes_per_s": 128937.34302550231, "d_bytes": 10678075, "d_packets": 10272, "dt_s": 82.816, "packets_per_s": 124.0340030911901, "port": 2, "switch": "spine2"}
+  {"bytes_per_s": 118054.21657650695, "d_bytes": 9776778, "d_packets": 10581, "dt_s": 82.816, "packets_per_s": 127.7651661514683, "port": 3, "switch": "spine2"}
+  {"bytes_per_s": 34415.35311205295, "d_bytes": 2168064, "d_packets": 3099, "dt_s": 62.997, "packets_per_s": 49.19281870565265, "port": 4, "switch": "spine2"}
 ```
 
 #### t12_perm2_pps500
 
 ```
 port_deltas:
-  {"bytes_per_s": 46106.473973319386, "d_bytes": 10575903, "d_packets": 11192, "dt_s": 229.38, "packets_per_s": 48.79239689598047, "port": 1, "switch": "leaf1"}
-  {"bytes_per_s": 46777.6222861627, "d_bytes": 10729851, "d_packets": 11056, "dt_s": 229.38, "packets_per_s": 48.19949428895283, "port": 2, "switch": "leaf1"}
-  {"bytes_per_s": 47374.6926497515, "d_bytes": 10866807, "d_packets": 13131, "dt_s": 229.38, "packets_per_s": 57.245618624117185, "port": 3, "switch": "leaf1"}
-  {"bytes_per_s": 60502.2014660951, "d_bytes": 10415938, "d_packets": 9044, "dt_s": 172.158, "packets_per_s": 52.53313816377979, "port": 4, "switch": "leaf1"}
-  {"bytes_per_s": 46640.80129043508, "d_bytes": 10698467, "d_packets": 11124, "dt_s": 229.38, "packets_per_s": 48.49594559246665, "port": 1, "switch": "leaf2"}
-  {"bytes_per_s": 45866.40073240911, "d_bytes": 10520835, "d_packets": 10444, "dt_s": 229.38, "packets_per_s": 45.53143255732845, "port": 2, "switch": "leaf2"}
-  {"bytes_per_s": 46873.3542593077, "d_bytes": 10751810, "d_packets": 12245, "dt_s": 229.38, "packets_per_s": 53.38303252245183, "port": 3, "switch": "leaf2"}
-  {"bytes_per_s": 37436.851512773566, "d_bytes": 8587265, "d_packets": 8779, "dt_s": 229.38, "packets_per_s": 38.27273519923271, "port": 4, "switch": "leaf2"}
-  {"bytes_per_s": 44941.61217194176, "d_bytes": 10308707, "d_packets": 10874, "dt_s": 229.38, "packets_per_s": 47.406051094254074, "port": 1, "switch": "leaf3"}
-  {"bytes_per_s": 38880.53448426192, "d_bytes": 8918417, "d_packets": 9291, "dt_s": 229.38, "packets_per_s": 40.50483913157206, "port": 2, "switch": "leaf3"}
-  {"bytes_per_s": 80129.7018048653, "d_bytes": 18380151, "d_packets": 16368, "dt_s": 229.38, "packets_per_s": 71.35757258697359, "port": 3, "switch": "leaf3"}
-  {"bytes_per_s": 5123.0490888482, "d_bytes": 1175125, "d_packets": 3807, "dt_s": 229.38, "packets_per_s": 16.596913418781064, "port": 4, "switch": "leaf3"}
-  {"bytes_per_s": 46182.77094777226, "d_bytes": 10593404, "d_packets": 10898, "dt_s": 229.38, "packets_per_s": 47.51068096608248, "port": 1, "switch": "leaf4"}
-  {"bytes_per_s": 39084.6978812451, "d_bytes": 8965248, "d_packets": 9854, "dt_s": 229.38, "packets_per_s": 42.95928154154678, "port": 2, "switch": "leaf4"}
-  {"bytes_per_s": 23055.248931903392, "d_bytes": 5288413, "d_packets": 6343, "dt_s": 229.38, "packets_per_s": 27.652803208649402, "port": 3, "switch": "leaf4"}
-  {"bytes_per_s": 68698.07306652715, "d_bytes": 15757964, "d_packets": 14970, "dt_s": 229.38, "packets_per_s": 65.26288255296888, "port": 4, "switch": "leaf4"}
-  {"bytes_per_s": 23475.89589327753, "d_bytes": 5384901, "d_packets": 8266, "dt_s": 229.38, "packets_per_s": 36.03627168890051, "port": 1, "switch": "spine1"}
-  {"bytes_per_s": 45469.217019792486, "d_bytes": 10429729, "d_packets": 11063, "dt_s": 229.38, "packets_per_s": 48.230011334902784, "port": 2, "switch": "spine1"}
-  {"bytes_per_s": 45796.08945854042, "d_bytes": 10504707, "d_packets": 10190, "dt_s": 229.38, "packets_per_s": 44.424099747144474, "port": 3, "switch": "spine1"}
-  {"bytes_per_s": 80017.06338826401, "d_bytes": 18354314, "d_packets": 18082, "dt_s": 229.38, "packets_per_s": 78.82988926671898, "port": 4, "switch": "spine1"}
-  {"bytes_per_s": 67619.89711395936, "d_bytes": 15510652, "d_packets": 13702, "dt_s": 229.38, "packets_per_s": 59.7349376580347, "port": 1, "switch": "spine2"}
-  {"bytes_per_s": 46594.48513383904, "d_bytes": 10687843, "d_packets": 10420, "dt_s": 229.38, "packets_per_s": 45.42680268550004, "port": 2, "switch": "spine2"}
-  {"bytes_per_s": 38183.424884471184, "d_bytes": 8758514, "d_packets": 10003, "dt_s": 229.38, "packets_per_s": 43.608858662481474, "port": 3, "switch": "spine2"}
-  {"bytes_per_s": 6921.783909286651, "d_bytes": 1231240, "d_packets": 2617, "dt_s": 177.879, "packets_per_s": 14.712248213673341, "port": 4, "switch": "spine2"}
+  {"bytes_per_s": 125377.60090692237, "d_bytes": 10617226, "d_packets": 10579, "dt_s": 84.682, "packets_per_s": 124.92619446871826, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 126084.00840792611, "d_bytes": 10677046, "d_packets": 10695, "dt_s": 84.682, "packets_per_s": 126.29602512930728, "port": 2, "switch": "leaf1"}
+  {"bytes_per_s": 126741.881391559, "d_bytes": 10732756, "d_packets": 12417, "dt_s": 84.682, "packets_per_s": 146.6309251080513, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 168803.93972287848, "d_bytes": 10574554, "d_packets": 8704, "dt_s": 62.644000000000005, "packets_per_s": 138.9438733158802, "port": 4, "switch": "leaf1"}
+  {"bytes_per_s": 125625.64653645402, "d_bytes": 10638231, "d_packets": 10568, "dt_s": 84.682, "packets_per_s": 124.7962967336624, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 125626.30783401431, "d_bytes": 10638287, "d_packets": 10284, "dt_s": 84.682, "packets_per_s": 121.4425733922203, "port": 2, "switch": "leaf2"}
+  {"bytes_per_s": 126026.86521338655, "d_bytes": 10672207, "d_packets": 11529, "dt_s": 84.682, "packets_per_s": 136.1446352235422, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 111055.98592380907, "d_bytes": 9404443, "d_packets": 8922, "dt_s": 84.682, "packets_per_s": 105.35887201530431, "port": 4, "switch": "leaf2"}
+  {"bytes_per_s": 123310.0068491533, "d_bytes": 10442138, "d_packets": 10449, "dt_s": 84.682, "packets_per_s": 123.39103941805814, "port": 1, "switch": "leaf3"}
+  {"bytes_per_s": 112835.30148083418, "d_bytes": 9555119, "d_packets": 9658, "dt_s": 84.682, "packets_per_s": 114.05021137904158, "port": 2, "switch": "leaf3"}
+  {"bytes_per_s": 215825.44106185494, "d_bytes": 18276530, "d_packets": 15917, "dt_s": 84.682, "packets_per_s": 187.96202262582366, "port": 3, "switch": "leaf3"}
+  {"bytes_per_s": 21823.61068467915, "d_bytes": 1848067, "d_packets": 4262, "dt_s": 84.682, "packets_per_s": 50.32946789164167, "port": 4, "switch": "leaf3"}
+  {"bytes_per_s": 124246.52228336601, "d_bytes": 10521444, "d_packets": 10422, "dt_s": 84.682, "packets_per_s": 123.07219952292104, "port": 1, "switch": "leaf4"}
+  {"bytes_per_s": 113966.60447320563, "d_bytes": 9650920, "d_packets": 10078, "dt_s": 84.682, "packets_per_s": 119.00994308117427, "port": 2, "switch": "leaf4"}
+  {"bytes_per_s": 62218.87768356912, "d_bytes": 5268819, "d_packets": 6288, "dt_s": 84.682, "packets_per_s": 74.25426891192933, "port": 3, "switch": "leaf4"}
+  {"bytes_per_s": 185198.8143879455, "d_bytes": 15683006, "d_packets": 14427, "dt_s": 84.682, "packets_per_s": 170.36678396825772, "port": 4, "switch": "leaf4"}
+  {"bytes_per_s": 63479.547011171206, "d_bytes": 5375575, "d_packets": 7949, "dt_s": 84.682, "packets_per_s": 93.86882690536359, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 122721.6173448903, "d_bytes": 10392312, "d_packets": 10506, "dt_s": 84.682, "packets_per_s": 124.06414586334758, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 123601.36746888359, "d_bytes": 10466811, "d_packets": 9748, "dt_s": 84.682, "packets_per_s": 115.1130110294986, "port": 3, "switch": "spine1"}
+  {"bytes_per_s": 215522.73210363477, "d_bytes": 18250896, "d_packets": 17481, "dt_s": 84.682, "packets_per_s": 206.43111877376538, "port": 4, "switch": "spine1"}
+  {"bytes_per_s": 182619.05717862118, "d_bytes": 15464547, "d_packets": 12938, "dt_s": 84.682, "packets_per_s": 152.78335419569683, "port": 1, "switch": "spine2"}
+  {"bytes_per_s": 126016.37892350204, "d_bytes": 10671319, "d_packets": 10170, "dt_s": 84.682, "packets_per_s": 120.09636050164143, "port": 2, "switch": "spine2"}
+  {"bytes_per_s": 112500.38969320516, "d_bytes": 9526758, "d_packets": 10347, "dt_s": 84.682, "packets_per_s": 122.1865331475402, "port": 3, "switch": "spine2"}
+  {"bytes_per_s": 31467.842546784257, "d_bytes": 2048116, "d_packets": 3015, "dt_s": 65.086, "packets_per_s": 46.32332606090404, "port": 4, "switch": "spine2"}
 ```
 
 #### t12_perm2_pps2000
 
 ```
 port_deltas:
-  {"bytes_per_s": 48403.18601705852, "d_bytes": 8064116, "d_packets": 8523, "dt_s": 166.60299999999998, "packets_per_s": 51.15754218111319, "port": 1, "switch": "leaf1"}
-  {"bytes_per_s": 43694.29121924576, "d_bytes": 7279600, "d_packets": 7493, "dt_s": 166.60299999999998, "packets_per_s": 44.97518051895825, "port": 2, "switch": "leaf1"}
-  {"bytes_per_s": 63402.87389782898, "d_bytes": 10563109, "d_packets": 10845, "dt_s": 166.60299999999998, "packets_per_s": 65.09486623890326, "port": 3, "switch": "leaf1"}
-  {"bytes_per_s": 42311.39309344694, "d_bytes": 4668216, "d_packets": 5045, "dt_s": 110.32999999999998, "packets_per_s": 45.72645699265839, "port": 4, "switch": "leaf1"}
-  {"bytes_per_s": 47199.77431378787, "d_bytes": 7863624, "d_packets": 7997, "dt_s": 166.60299999999998, "packets_per_s": 48.00033612840105, "port": 1, "switch": "leaf2"}
-  {"bytes_per_s": 44235.66202289275, "d_bytes": 7369794, "d_packets": 7340, "dt_s": 166.60299999999998, "packets_per_s": 44.056829708948825, "port": 2, "switch": "leaf2"}
-  {"bytes_per_s": 49910.655870542556, "d_bytes": 8315265, "d_packets": 9311, "dt_s": 166.60299999999998, "packets_per_s": 55.88734896730552, "port": 3, "switch": "leaf2"}
-  {"bytes_per_s": 31612.17385041086, "d_bytes": 5266683, "d_packets": 5517, "dt_s": 166.60299999999998, "packets_per_s": 33.11464979622216, "port": 4, "switch": "leaf2"}
-  {"bytes_per_s": 41312.569401511384, "d_bytes": 6882798, "d_packets": 7294, "dt_s": 166.60299999999998, "packets_per_s": 43.78072423665841, "port": 1, "switch": "leaf3"}
-  {"bytes_per_s": 39564.437615169, "d_bytes": 6591554, "d_packets": 7118, "dt_s": 166.60299999999998, "packets_per_s": 42.72432069050378, "port": 2, "switch": "leaf3"}
-  {"bytes_per_s": 85500.80730839181, "d_bytes": 14244691, "d_packets": 11905, "dt_s": 166.60299999999998, "packets_per_s": 71.45729668733458, "port": 3, "switch": "leaf3"}
-  {"bytes_per_s": 1116.4204726205412, "d_bytes": 185999, "d_packets": 2818, "dt_s": 166.60299999999998, "packets_per_s": 16.914461324225858, "port": 4, "switch": "leaf3"}
-  {"bytes_per_s": 41848.580157620214, "d_bytes": 6972099, "d_packets": 7618, "dt_s": 166.60299999999998, "packets_per_s": 45.72546712844307, "port": 1, "switch": "leaf4"}
-  {"bytes_per_s": 44776.168496365615, "d_bytes": 7459844, "d_packets": 7637, "dt_s": 166.60299999999998, "packets_per_s": 45.83951069308476, "port": 2, "switch": "leaf4"}
-  {"bytes_per_s": 31540.6985468449, "d_bytes": 5254775, "d_packets": 5907, "dt_s": 166.60299999999998, "packets_per_s": 35.45554401781481, "port": 3, "switch": "leaf4"}
-  {"bytes_per_s": 59172.86603482531, "d_bytes": 9858377, "d_packets": 9629, "dt_s": 166.60299999999998, "packets_per_s": 57.79607810183491, "port": 4, "switch": "leaf4"}
-  {"bytes_per_s": 31880.84848412094, "d_bytes": 5311445, "d_packets": 7219, "dt_s": 166.60299999999998, "packets_per_s": 43.330552270967516, "port": 1, "switch": "spine1"}
-  {"bytes_per_s": 61741.89540404435, "d_bytes": 10286385, "d_packets": 9282, "dt_s": 166.60299999999998, "packets_per_s": 55.71328247390504, "port": 2, "switch": "spine1"}
-  {"bytes_per_s": 49612.233873339625, "d_bytes": 8265547, "d_packets": 7987, "dt_s": 166.60299999999998, "packets_per_s": 47.94031319964227, "port": 3, "switch": "spine1"}
-  {"bytes_per_s": 85886.69471738205, "d_bytes": 14308981, "d_packets": 13297, "dt_s": 166.60299999999998, "packets_per_s": 79.81248837055756, "port": 4, "switch": "spine1"}
-  {"bytes_per_s": 58697.8385743354, "d_bytes": 9779236, "d_packets": 8731, "dt_s": 166.60299999999998, "packets_per_s": 52.40601909929594, "port": 1, "switch": "spine2"}
-  {"bytes_per_s": 31106.288602246063, "d_bytes": 5182401, "d_packets": 6145, "dt_s": 166.60299999999998, "packets_per_s": 36.88408972227391, "port": 2, "switch": "spine2"}
-  {"bytes_per_s": 29644.886346584397, "d_bytes": 4938927, "d_packets": 6182, "dt_s": 166.60299999999998, "packets_per_s": 37.106174558681424, "port": 3, "switch": "spine2"}
-  {"bytes_per_s": 1102.6560883063128, "d_bytes": 127864, "d_packets": 1937, "dt_s": 115.95999999999998, "packets_per_s": 16.704035874439466, "port": 4, "switch": "spine2"}
+  {"bytes_per_s": 126542.45585684071, "d_bytes": 10649560, "d_packets": 10608, "dt_s": 84.158, "packets_per_s": 126.04862282848927, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 126725.56382043299, "d_bytes": 10664970, "d_packets": 10687, "dt_s": 84.158, "packets_per_s": 126.98733334917655, "port": 2, "switch": "leaf1"}
+  {"bytes_per_s": 127075.04931200837, "d_bytes": 10694382, "d_packets": 12406, "dt_s": 84.158, "packets_per_s": 147.41319898286557, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 170705.45888885303, "d_bytes": 10575886, "d_packets": 8724, "dt_s": 61.954, "packets_per_s": 140.8141524356781, "port": 4, "switch": "leaf1"}
+  {"bytes_per_s": 125945.9825566197, "d_bytes": 10599362, "d_packets": 10593, "dt_s": 84.158, "packets_per_s": 125.87038665367523, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 125864.90886190262, "d_bytes": 10592539, "d_packets": 10490, "dt_s": 84.158, "packets_per_s": 124.64649825328549, "port": 2, "switch": "leaf2"}
+  {"bytes_per_s": 126806.23351315383, "d_bytes": 10671759, "d_packets": 11565, "dt_s": 84.158, "packets_per_s": 137.42009078162505, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 118531.74980394021, "d_bytes": 9975395, "d_packets": 9320, "dt_s": 84.158, "packets_per_s": 110.74407661779034, "port": 4, "switch": "leaf2"}
+  {"bytes_per_s": 124938.99569856699, "d_bytes": 10514616, "d_packets": 10516, "dt_s": 84.158, "packets_per_s": 124.95544095629648, "port": 1, "switch": "leaf3"}
+  {"bytes_per_s": 120364.84944984433, "d_bytes": 10129665, "d_packets": 10223, "dt_s": 84.158, "packets_per_s": 121.47389434159557, "port": 2, "switch": "leaf3"}
+  {"bytes_per_s": 217124.7653223698, "d_bytes": 18272786, "d_packets": 15853, "dt_s": 84.158, "packets_per_s": 188.371871955132, "port": 3, "switch": "leaf3"}
+  {"bytes_per_s": 29777.95337341667, "d_bytes": 2506053, "d_packets": 4929, "dt_s": 84.158, "packets_per_s": 58.56840704389363, "port": 4, "switch": "leaf3"}
+  {"bytes_per_s": 125002.18636374439, "d_bytes": 10519934, "d_packets": 10451, "dt_s": 84.158, "packets_per_s": 124.18308419876898, "port": 1, "switch": "leaf4"}
+  {"bytes_per_s": 122085.48206944081, "d_bytes": 10274470, "d_packets": 10385, "dt_s": 84.158, "packets_per_s": 123.3988450295872, "port": 2, "switch": "leaf4"}
+  {"bytes_per_s": 62087.609021126926, "d_bytes": 5225169, "d_packets": 6161, "dt_s": 84.158, "packets_per_s": 73.20753820195347, "port": 3, "switch": "leaf4"}
+  {"bytes_per_s": 186531.3576843556, "d_bytes": 15698106, "d_packets": 14677, "dt_s": 84.158, "packets_per_s": 174.39815584971126, "port": 4, "switch": "leaf4"}
+  {"bytes_per_s": 62869.99453409064, "d_bytes": 5291013, "d_packets": 7830, "dt_s": 84.158, "packets_per_s": 93.03928325292901, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 121439.17393474179, "d_bytes": 10220078, "d_packets": 10441, "dt_s": 84.158, "packets_per_s": 124.06426008222628, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 123774.24606098053, "d_bytes": 10416593, "d_packets": 9689, "dt_s": 84.158, "packets_per_s": 115.12868651821573, "port": 3, "switch": "spine1"}
+  {"bytes_per_s": 216376.22091779747, "d_bytes": 18209790, "d_packets": 17312, "dt_s": 84.158, "packets_per_s": 205.708310558711, "port": 4, "switch": "spine1"}
+  {"bytes_per_s": 183491.80113595855, "d_bytes": 15442303, "d_packets": 12952, "dt_s": 84.158, "packets_per_s": 153.9009957460966, "port": 1, "switch": "spine2"}
+  {"bytes_per_s": 126977.74424297154, "d_bytes": 10686193, "d_packets": 10395, "dt_s": 84.158, "packets_per_s": 123.51766914612989, "port": 2, "switch": "spine2"}
+  {"bytes_per_s": 120293.68568644692, "d_bytes": 10123676, "d_packets": 10944, "dt_s": 84.158, "packets_per_s": 130.04111314432376, "port": 3, "switch": "spine2"}
+  {"bytes_per_s": 40916.38419844108, "d_bytes": 2619426, "d_packets": 3422, "dt_s": 64.019, "packets_per_s": 53.4528811759009, "port": 4, "switch": "spine2"}
 ```
 
 #### t43_perm2_ecmp
 
 ```
 port_deltas:
-  {"bytes_per_s": 51394.20649253798, "d_bytes": 5720021, "d_packets": 5686, "dt_s": 111.297, "packets_per_s": 51.08852889116508, "port": 1, "switch": "leaf1"}
-  {"bytes_per_s": 38726.569449311304, "d_bytes": 4310151, "d_packets": 4455, "dt_s": 111.297, "packets_per_s": 40.02803310062266, "port": 2, "switch": "leaf1"}
-  {"bytes_per_s": 66845.45854784946, "d_bytes": 7439699, "d_packets": 7572, "dt_s": 111.297, "packets_per_s": 68.03417881883608, "port": 3, "switch": "leaf1"}
-  {"bytes_per_s": 31292.77213669615, "d_bytes": 1719663, "d_packets": 2185, "dt_s": 54.95399999999999, "packets_per_s": 39.76052698620665, "port": 4, "switch": "leaf1"}
-  {"bytes_per_s": 42824.12823346542, "d_bytes": 4766197, "d_packets": 4856, "dt_s": 111.297, "packets_per_s": 43.63100532808611, "port": 1, "switch": "leaf2"}
-  {"bytes_per_s": 39502.097990062626, "d_bytes": 4396465, "d_packets": 4798, "dt_s": 111.297, "packets_per_s": 43.109877175485416, "port": 2, "switch": "leaf2"}
-  {"bytes_per_s": 40990.75446777541, "d_bytes": 4562148, "d_packets": 5619, "dt_s": 111.297, "packets_per_s": 50.48653602522979, "port": 3, "switch": "leaf2"}
-  {"bytes_per_s": 46109.45488198244, "d_bytes": 5131844, "d_packets": 4268, "dt_s": 111.297, "packets_per_s": 38.34784405689282, "port": 4, "switch": "leaf2"}
-  {"bytes_per_s": 40552.43178162933, "d_bytes": 4513364, "d_packets": 5055, "dt_s": 111.297, "packets_per_s": 45.419013989595406, "port": 1, "switch": "leaf3"}
-  {"bytes_per_s": 47452.22243187148, "d_bytes": 5281290, "d_packets": 5468, "dt_s": 111.297, "packets_per_s": 49.129805834838315, "port": 2, "switch": "leaf3"}
-  {"bytes_per_s": 92688.76968831145, "d_bytes": 10315982, "d_packets": 7983, "dt_s": 111.297, "packets_per_s": 71.72700072778242, "port": 3, "switch": "leaf3"}
-  {"bytes_per_s": 1651.0328220886458, "d_bytes": 183755, "d_packets": 2784, "dt_s": 111.297, "packets_per_s": 25.014151324833556, "port": 4, "switch": "leaf3"}
-  {"bytes_per_s": 47140.29129266737, "d_bytes": 5246573, "d_packets": 5659, "dt_s": 111.297, "packets_per_s": 50.84593475116131, "port": 1, "switch": "leaf4"}
-  {"bytes_per_s": 47451.3329200248, "d_bytes": 5281191, "d_packets": 5247, "dt_s": 111.297, "packets_per_s": 47.14412787406669, "port": 2, "switch": "leaf4"}
-  {"bytes_per_s": 39077.43245550195, "d_bytes": 4349201, "d_packets": 3928, "dt_s": 111.297, "packets_per_s": 35.29295488647493, "port": 3, "switch": "leaf4"}
-  {"bytes_per_s": 52130.48869241759, "d_bytes": 5801967, "d_packets": 6840, "dt_s": 111.297, "packets_per_s": 61.45718213428933, "port": 4, "switch": "leaf4"}
-  {"bytes_per_s": 40073.4790695167, "d_bytes": 4460058, "d_packets": 5520, "dt_s": 111.297, "packets_per_s": 49.59702417854929, "port": 1, "switch": "spine1"}
-  {"bytes_per_s": 64425.70779086588, "d_bytes": 7170388, "d_packets": 5708, "dt_s": 111.297, "packets_per_s": 51.28619819042741, "port": 2, "switch": "spine1"}
-  {"bytes_per_s": 41293.287330296414, "d_bytes": 4595819, "d_packets": 4103, "dt_s": 111.297, "packets_per_s": 36.865324312425315, "port": 3, "switch": "spine1"}
-  {"bytes_per_s": 93679.96441952614, "d_bytes": 10426299, "d_packets": 9698, "dt_s": 111.297, "packets_per_s": 87.1362211020962, "port": 4, "switch": "spine1"}
-  {"bytes_per_s": 50868.61281076759, "d_bytes": 5661524, "d_packets": 4698, "dt_s": 111.297, "packets_per_s": 42.21138036065662, "port": 1, "switch": "spine2"}
-  {"bytes_per_s": 18443.956261175055, "d_bytes": 2052757, "d_packets": 3919, "dt_s": 111.297, "packets_per_s": 35.21209017314034, "port": 2, "switch": "spine2"}
-  {"bytes_per_s": 44683.154083218775, "d_bytes": 4973101, "d_packets": 6195, "dt_s": 111.297, "packets_per_s": 55.661877678643634, "port": 3, "switch": "spine2"}
-  {"bytes_per_s": 1292.4445900207447, "d_bytes": 71025, "d_packets": 1076, "dt_s": 54.95399999999999, "packets_per_s": 19.580012373985518, "port": 4, "switch": "spine2"}
+  {"bytes_per_s": 126625.47684409426, "d_bytes": 10655154, "d_packets": 10605, "dt_s": 84.147, "packets_per_s": 126.02944846518592, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 127100.36008413846, "d_bytes": 10695114, "d_packets": 10749, "dt_s": 84.147, "packets_per_s": 127.74073942030019, "port": 2, "switch": "leaf1"}
+  {"bytes_per_s": 127603.4320890822, "d_bytes": 10737446, "d_packets": 12510, "dt_s": 84.147, "packets_per_s": 148.6684017255517, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 172263.52672750977, "d_bytes": 10570090, "d_packets": 8636, "dt_s": 61.36000000000001, "packets_per_s": 140.7431551499348, "port": 4, "switch": "leaf1"}
+  {"bytes_per_s": 126610.21783307783, "d_bytes": 10653870, "d_packets": 10585, "dt_s": 84.147, "packets_per_s": 125.7917691658645, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 126159.49469380964, "d_bytes": 10615943, "d_packets": 10406, "dt_s": 84.147, "packets_per_s": 123.66453943693773, "port": 2, "switch": "leaf2"}
+  {"bytes_per_s": 126733.79918475999, "d_bytes": 10664269, "d_packets": 11540, "dt_s": 84.147, "packets_per_s": 137.14095570846257, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 115216.9536644206, "d_bytes": 9695161, "d_packets": 9125, "dt_s": 84.147, "packets_per_s": 108.44118031540042, "port": 4, "switch": "leaf2"}
+  {"bytes_per_s": 124105.69598440823, "d_bytes": 10443122, "d_packets": 10463, "dt_s": 84.147, "packets_per_s": 124.34192544000379, "port": 1, "switch": "leaf3"}
+  {"bytes_per_s": 117385.72973486873, "d_bytes": 9877657, "d_packets": 9923, "dt_s": 84.147, "packets_per_s": 117.9245843583253, "port": 2, "switch": "leaf3"}
+  {"bytes_per_s": 216547.4229621971, "d_bytes": 18221816, "d_packets": 15804, "dt_s": 84.147, "packets_per_s": 187.8141823237905, "port": 3, "switch": "leaf3"}
+  {"bytes_per_s": 25986.606771483235, "d_bytes": 2186695, "d_packets": 4588, "dt_s": 84.147, "packets_per_s": 54.52363126433503, "port": 4, "switch": "leaf3"}
+  {"bytes_per_s": 124569.14685015508, "d_bytes": 10482120, "d_packets": 10426, "dt_s": 84.147, "packets_per_s": 123.90221873625916, "port": 1, "switch": "leaf4"}
+  {"bytes_per_s": 118127.44364029614, "d_bytes": 9940070, "d_packets": 10203, "dt_s": 84.147, "packets_per_s": 121.25209454882526, "port": 2, "switch": "leaf4"}
+  {"bytes_per_s": 62472.185579996905, "d_bytes": 5256847, "d_packets": 6194, "dt_s": 84.147, "packets_per_s": 73.6092789998455, "port": 3, "switch": "leaf4"}
+  {"bytes_per_s": 186673.202847398, "d_bytes": 15707990, "d_packets": 14607, "dt_s": 84.147, "packets_per_s": 173.58907625940319, "port": 4, "switch": "leaf4"}
+  {"bytes_per_s": 63630.064054571165, "d_bytes": 5354279, "d_packets": 7911, "dt_s": 84.147, "packets_per_s": 94.01404684658989, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 123631.71592570144, "d_bytes": 10403238, "d_packets": 10547, "dt_s": 84.147, "packets_per_s": 125.34017849715379, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 124194.83760561873, "d_bytes": 10450623, "d_packets": 9700, "dt_s": 84.147, "packets_per_s": 115.2744601708914, "port": 3, "switch": "spine1"}
+  {"bytes_per_s": 215763.6754726847, "d_bytes": 18155866, "d_packets": 17372, "dt_s": 84.147, "packets_per_s": 206.44823939059026, "port": 4, "switch": "spine1"}
+  {"bytes_per_s": 183896.0747263717, "d_bytes": 15474303, "d_packets": 13020, "dt_s": 84.147, "packets_per_s": 154.72922385824805, "port": 1, "switch": "spine2"}
+  {"bytes_per_s": 126906.35435606736, "d_bytes": 10678789, "d_packets": 10283, "dt_s": 84.147, "packets_per_s": 122.20281174611097, "port": 2, "switch": "spine2"}
+  {"bytes_per_s": 116936.45643932642, "d_bytes": 9839852, "d_packets": 10658, "dt_s": 84.147, "packets_per_s": 126.6592986083877, "port": 3, "switch": "spine2"}
+  {"bytes_per_s": 37376.666562098064, "d_bytes": 2382912, "d_packets": 3195, "dt_s": 63.754000000000005, "packets_per_s": 50.114502619443485, "port": 4, "switch": "spine2"}
 ```
 
 #### t43_perm2_ecmp_noclamp
 
 ```
 port_deltas:
-  {"bytes_per_s": 52895.73446639444, "d_bytes": 5751459, "d_packets": 5921, "dt_s": 108.732, "packets_per_s": 54.45499025125998, "port": 1, "switch": "leaf1"}
-  {"bytes_per_s": 38715.070080565056, "d_bytes": 4209567, "d_packets": 4335, "dt_s": 108.732, "packets_per_s": 39.868667917448406, "port": 2, "switch": "leaf1"}
-  {"bytes_per_s": 67049.38748482507, "d_bytes": 7290414, "d_packets": 7563, "dt_s": 108.732, "packets_per_s": 69.55634035978369, "port": 3, "switch": "leaf1"}
-  {"bytes_per_s": 30314.933011327703, "d_bytes": 1581621, "d_packets": 2068, "dt_s": 52.172999999999995, "packets_per_s": 39.637360320472276, "port": 4, "switch": "leaf1"}
-  {"bytes_per_s": 42197.522348526654, "d_bytes": 4588221, "d_packets": 4770, "dt_s": 108.732, "packets_per_s": 43.869330096015894, "port": 1, "switch": "leaf2"}
-  {"bytes_per_s": 39304.62973181768, "d_bytes": 4273671, "d_packets": 4619, "dt_s": 108.732, "packets_per_s": 42.48059448920281, "port": 2, "switch": "leaf2"}
-  {"bytes_per_s": 41195.2323143141, "d_bytes": 4479240, "d_packets": 5745, "dt_s": 108.732, "packets_per_s": 52.836331530736125, "port": 3, "switch": "leaf2"}
-  {"bytes_per_s": 43809.936357282124, "d_bytes": 4763542, "d_packets": 3939, "dt_s": 108.732, "packets_per_s": 36.22668579626973, "port": 4, "switch": "leaf2"}
-  {"bytes_per_s": 40526.19284111393, "d_bytes": 4406494, "d_packets": 4862, "dt_s": 108.732, "packets_per_s": 44.71544715447155, "port": 1, "switch": "leaf3"}
-  {"bytes_per_s": 45246.937424125375, "d_bytes": 4919790, "d_packets": 5180, "dt_s": 108.732, "packets_per_s": 47.640069160872606, "port": 2, "switch": "leaf3"}
-  {"bytes_per_s": 95139.18625611595, "d_bytes": 10344674, "d_packets": 7853, "dt_s": 108.732, "packets_per_s": 72.22344847882869, "port": 3, "switch": "leaf3"}
-  {"bytes_per_s": 1601.460471618291, "d_bytes": 174130, "d_packets": 2638, "dt_s": 108.732, "packets_per_s": 24.26148695876099, "port": 4, "switch": "leaf3"}
-  {"bytes_per_s": 48294.86259794725, "d_bytes": 5251197, "d_packets": 5647, "dt_s": 108.732, "packets_per_s": 51.93503292498988, "port": 1, "switch": "leaf4"}
-  {"bytes_per_s": 48053.3421623809, "d_bytes": 5224936, "d_packets": 5097, "dt_s": 108.732, "packets_per_s": 46.87672442335283, "port": 2, "switch": "leaf4"}
-  {"bytes_per_s": 39164.3950263032, "d_bytes": 4258423, "d_packets": 3825, "dt_s": 108.732, "packets_per_s": 35.17823639774859, "port": 3, "switch": "leaf4"}
-  {"bytes_per_s": 53568.250377073906, "d_bytes": 5824583, "d_packets": 6766, "dt_s": 108.732, "packets_per_s": 62.22639149468418, "port": 4, "switch": "leaf4"}
-  {"bytes_per_s": 40735.6803884781, "d_bytes": 4429272, "d_packets": 5661, "dt_s": 108.732, "packets_per_s": 52.06378986866792, "port": 1, "switch": "spine1"}
-  {"bytes_per_s": 64391.10841334658, "d_bytes": 7001374, "d_packets": 5671, "dt_s": 108.732, "packets_per_s": 52.155759114152225, "port": 2, "switch": "spine1"}
-  {"bytes_per_s": 40944.64371114299, "d_bytes": 4451993, "d_packets": 3950, "dt_s": 108.732, "packets_per_s": 36.32785196630247, "port": 3, "switch": "spine1"}
-  {"bytes_per_s": 94726.52025162785, "d_bytes": 10299804, "d_packets": 9492, "dt_s": 108.732, "packets_per_s": 87.2972078137071, "port": 4, "switch": "spine1"}
-  {"bytes_per_s": 52244.93249457381, "d_bytes": 5680696, "d_packets": 4688, "dt_s": 108.732, "packets_per_s": 43.11518228304455, "port": 1, "switch": "spine2"}
-  {"bytes_per_s": 17303.792811683772, "d_bytes": 1881476, "d_packets": 3737, "dt_s": 108.732, "packets_per_s": 34.368907037486665, "port": 2, "switch": "spine2"}
-  {"bytes_per_s": 44466.05415149174, "d_bytes": 4834883, "d_packets": 5948, "dt_s": 108.732, "packets_per_s": 54.703307214067614, "port": 3, "switch": "spine2"}
-  {"bytes_per_s": 1396.485457063712, "d_bytes": 80661, "d_packets": 1222, "dt_s": 57.76, "packets_per_s": 21.15650969529086, "port": 4, "switch": "spine2"}
+  {"bytes_per_s": 127545.31423854134, "d_bytes": 10660620, "d_packets": 10622, "dt_s": 83.583, "packets_per_s": 127.08325855736214, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 127575.46391012527, "d_bytes": 10663140, "d_packets": 10660, "dt_s": 83.583, "packets_per_s": 127.53789646219926, "port": 2, "switch": "leaf1"}
+  {"bytes_per_s": 128386.39436248998, "d_bytes": 10730920, "d_packets": 12389, "dt_s": 83.583, "packets_per_s": 148.22392113228767, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 174576.9414871668, "d_bytes": 10576744, "d_packets": 8737, "dt_s": 60.585, "packets_per_s": 144.21061318808285, "port": 4, "switch": "leaf1"}
+  {"bytes_per_s": 127190.52917459293, "d_bytes": 10630966, "d_packets": 10589, "dt_s": 83.583, "packets_per_s": 126.6884414294773, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 126866.50395415336, "d_bytes": 10603883, "d_packets": 10354, "dt_s": 83.583, "packets_per_s": 123.87686491272149, "port": 2, "switch": "leaf2"}
+  {"bytes_per_s": 127740.31800725029, "d_bytes": 10676919, "d_packets": 11571, "dt_s": 83.583, "packets_per_s": 138.4372420228994, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 114312.53963126474, "d_bytes": 9554585, "d_packets": 8999, "dt_s": 83.583, "packets_per_s": 107.66543435866146, "port": 4, "switch": "leaf2"}
+  {"bytes_per_s": 125826.97438474331, "d_bytes": 10516996, "d_packets": 10508, "dt_s": 83.583, "packets_per_s": 125.71934484285082, "port": 1, "switch": "leaf3"}
+  {"bytes_per_s": 116915.7005611189, "d_bytes": 9772165, "d_packets": 9831, "dt_s": 83.583, "packets_per_s": 117.61961164351602, "port": 2, "switch": "leaf3"}
+  {"bytes_per_s": 218984.4585621478, "d_bytes": 18303378, "d_packets": 15885, "dt_s": 83.583, "packets_per_s": 190.05060837730161, "port": 3, "switch": "leaf3"}
+  {"bytes_per_s": 23292.715025782756, "d_bytes": 1946875, "d_packets": 4442, "dt_s": 83.583, "packets_per_s": 53.144778244379836, "port": 4, "switch": "leaf3"}
+  {"bytes_per_s": 126185.61190672744, "d_bytes": 10546972, "d_packets": 10502, "dt_s": 83.583, "packets_per_s": 125.64755991050812, "port": 1, "switch": "leaf4"}
+  {"bytes_per_s": 116960.1713267052, "d_bytes": 9775882, "d_packets": 10063, "dt_s": 83.583, "packets_per_s": 120.39529569410048, "port": 2, "switch": "leaf4"}
+  {"bytes_per_s": 62930.60789873539, "d_bytes": 5259929, "d_packets": 6197, "dt_s": 83.583, "packets_per_s": 74.14187095461996, "port": 3, "switch": "leaf4"}
+  {"bytes_per_s": 188747.87935345704, "d_bytes": 15776114, "d_packets": 14587, "dt_s": 83.583, "packets_per_s": 174.52113468049723, "port": 4, "switch": "leaf4"}
+  {"bytes_per_s": 63792.577437995766, "d_bytes": 5331975, "d_packets": 7859, "dt_s": 83.583, "packets_per_s": 94.0262972135482, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 123211.9689410526, "d_bytes": 10298426, "d_packets": 10443, "dt_s": 83.583, "packets_per_s": 124.94167474247156, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 124866.79109388273, "d_bytes": 10436741, "d_packets": 9731, "dt_s": 83.583, "packets_per_s": 116.423196104471, "port": 3, "switch": "spine1"}
+  {"bytes_per_s": 218358.66145029492, "d_bytes": 18251072, "d_packets": 17389, "dt_s": 83.583, "packets_per_s": 208.04469808453874, "port": 4, "switch": "spine1"}
+  {"bytes_per_s": 185419.72649940779, "d_bytes": 15497937, "d_packets": 12983, "dt_s": 83.583, "packets_per_s": 155.3306294342151, "port": 1, "switch": "spine2"}
+  {"bytes_per_s": 127784.58538219494, "d_bytes": 10680619, "d_packets": 10310, "dt_s": 83.583, "packets_per_s": 123.35044207554168, "port": 2, "switch": "spine2"}
+  {"bytes_per_s": 117246.64106337413, "d_bytes": 9799826, "d_packets": 10579, "dt_s": 83.583, "packets_per_s": 126.5687998755728, "port": 3, "switch": "spine2"}
+  {"bytes_per_s": 34300.61495924107, "d_bytes": 2158572, "d_packets": 3087, "dt_s": 62.931, "packets_per_s": 49.05372550889069, "port": 4, "switch": "spine2"}
 ```
 
 ### T43（ECMP FCT，同一 seed）
 
 | 設定 | fct_mean_s | fct_p99_s | iter_time_median_s |
 |---|---|---|---|
-| t43_perm2_ecmp（預設把 socket buffer 夾在 64 * 1460 bytes） | 54.05504941666667 | 72.031323 | 58.082131147384644 |
-| t43_perm2_ecmp_noclamp（`rcv_pkts` = 0） | 54.023211333333336 | 73.745673 | 62.55098080635071 |
+| t43_perm2_ecmp（預設把 socket buffer 夾在 64 * 1460 bytes） | 18.90782265625 | 24.371766 | 25.901782989501953 |
+| t43_perm2_ecmp_noclamp（`rcv_pkts` = 0） | 19.098964375 | 23.506172 | 26.355371952056885 |
 
 ## 要在實驗機器上跑的指令
 

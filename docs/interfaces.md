@@ -35,6 +35,7 @@
 | `MAX_PORTS` / `MAX_LEAVES` / `MAX_SPINES` | 32 / 16 / 8 | register 大小 |
 | `ECMP_BUCKETS` | 16 | |
 | `FLOWLET_TIMEOUT_US` / `PATH_TIMEOUT_US` | 50000 / 200000 | P4 內部參數，P4 負責人可以自己調 |
+| `DRE_TAU_US` / `DRE_TAU_SHIFT` | 131072 / 17 | DRE 時間常數（`2^17` us），P4 內部參數 |
 
 ## 3. P4 header
 
@@ -58,8 +59,10 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 
 | 名稱 | 大小 | index | 內容 |
 |---|---|---|---|
-| `port_util` | MAX_PORTS | egress port | 壅塞值（目前是 queue depth） |
-| `path_util` / `path_ts` | MAX_LEAVES×MAX_SPINES | `dst_leaf*MAX_SPINES + uplink_index` | 最近一次 probe 的路徑壅塞值 / 時間 |
+| `port_util` | MAX_PORTS | egress port | 壅塞值：未 shift 的原始 DRE 流量估計（單位 bytes，由 ingress 寫入；T24 實作前暫為 queue depth） |
+| `port_util_ts` | MAX_PORTS | egress port | `bit<48>`，該 port 的 DRE 上次更新時間（us），只有 P4 使用 |
+| `port_cost_shift` | MAX_PORTS | egress port | `bit<8>`，容量左移位數（`cost = port_util << port_cost_shift`，單位等同等效 bytes；上限 `0–8`），由 controller 對所有 fabric link 兩端依 `round(log2(max_rate_pps / rate_pps))` 寫入（最快 link 與無 `rate_pps` 的不限速 link 為 `0`，如 `1000→0`、`500→1`；host port 維持 `0`） |
+| `path_util` / `path_ts` | MAX_LEAVES×MAX_SPINES | `dst_leaf*MAX_SPINES + uplink_index` | 最近一次 probe 的路徑成本（已套用 `<< port_cost_shift`，單位等同等效 bytes） / 時間（us） |
 | `best_hop` / `best_util` / `best_ts` | MAX_LEAVES | dst_leaf | 目前最佳 uplink port |
 | `flowlet_ts` / `flowlet_port` | FLOWLET_TABLE_SIZE | hash | flowlet 狀態 |
 | `egress_port_counter` (counter) | MAX_PORTS | egress port | packets/bytes |
@@ -114,6 +117,17 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 | `flows.csv` | `flow_id, src, dst, size_bytes, tag, start_time, end_time, fct_s, iter, sport`（時間是 epoch 秒） |
 | `port_stats.csv` | `time_s, switch, port, tx_packets, tx_bytes`（累計值） |
 | `lb_events.csv` | `time_s, switch, event, packets`（`lb_event_counter` 的累計值，event 用名稱） |
-| `failover.csv` | TODO(CTRL) 定義後補上（T40） |
+| `failover.csv` | `event,link,detector,fault_time_s,detect_time_s,update_done_time_s,update_ms,affected_switches`（無外部注入時間時 `fault_time_s` 為空字串；`affected_switches` 以 `;` 分隔）|
 | `summary.json` | `jct_s, iter_times_s, iter_time_median_s, fct_mean_s, fct_p50_s, fct_p99_s, flows_finished, flows_expected, git_commit` + 設定。有多個 iteration 時，第 0 個當暖機，不算進中位數 |
 | `controller.log`、`*-p4runtime-requests.txt`、`logs/<switch>.log` | debug 用 |
+
+### `failover.csv` 欄位說明
+
+- `event`：`down` 或 `up`
+- `link`：標準化後的 link 名稱 `<leaf>-<spine>`（例如 `leaf1-spine1`）
+- `detector`：偵測方式（`counter` / `probe` / `event`）
+- `fault_time_s`：故障注入時間（epoch 秒，與 `flows.csv` 相同時鐘）；當偵測方式無法直接得知外部注入時間時為空字串（若後續依 H4 由 runner 提供事件通知檔，則自動填入）
+- `detect_time_s`：controller 判定斷線／恢復的時間（epoch 秒）
+- `update_done_time_s`：所有受影響 switch 完成 P4Runtime 表格更新的時間（epoch 秒）
+- `update_ms`：`(update_done_time_s - detect_time_s) * 1000`（表格更新耗時，ms）
+- `affected_switches`：本次更新表格的 switch 清單，以 `;` 分隔（例如 `leaf1;leaf2;leaf3;leaf4`）
