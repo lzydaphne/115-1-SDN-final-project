@@ -351,6 +351,7 @@ control MyIngress(inout headers hdr,
             dre_probe.apply((bit<32>)standard_metadata.ingress_port, 0,
                             standard_metadata.ingress_global_timestamp, meta.probe_util);
             port_cost_shift.read(cost_shift, (bit<32>)standard_metadata.ingress_port);
+            if (cost_shift > 8) { cost_shift = 8; }   // shift range 0-8
             meta.probe_util = meta.probe_util << cost_shift;
             if (meta.probe_util > hdr.probe.path_util) {
                 hdr.probe.path_util = meta.probe_util;
