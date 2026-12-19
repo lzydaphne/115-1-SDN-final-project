@@ -1,8 +1,13 @@
 """Static forwarding state derived from the topology (installed once at startup)."""
+import math
+
 from common import bmv2_cli
 from common.topo import Topology
 from controller import constants as C
 from controller.p4rt import INSERT, MODIFY, SwitchClient
+
+REG_PORT_COST_SHIFT = "port_cost_shift"
+MAX_PORT_COST_SHIFT = 8
 
 
 def set_switch_cfg(client: SwitchClient, topo: Topology, sw: str, mode: str):
@@ -102,6 +107,53 @@ def apply_queue_rates(clients, topo: Topology):
             bmv2_cli.set_queue_rate(clients[link.b].thrift_port, link.b_port, link.rate_pps)
 
 
+def compute_port_cost_shifts(topo: Topology):
+    """Compute per-port ``port_cost_shift`` values for both ends of fabric links.
+
+    Follows docs/interfaces.md section 5:
+      - ``shift = round(log2(max_rate_pps / rate_pps))`` clamped to ``0..8``
+      - Unshaped links (``rate_pps`` is ``None`` or ``<= 0``) get ``shift = 0``
+      - Host ports are omitted (remain ``0`` in the register)
+    """
+    fabric_links = topo.fabric_links()
+    rates = [link.rate_pps for link in fabric_links if link.rate_pps and link.rate_pps > 0]
+    max_rate = max(rates) if rates else 0
+
+    shifts = {}
+    for link in fabric_links:
+        if not link.rate_pps or link.rate_pps <= 0 or max_rate <= 0:
+            shift = 0
+        else:
+            shift = max(0, min(MAX_PORT_COST_SHIFT,
+                               int(round(math.log2(max_rate / link.rate_pps)))))
+        shifts[(link.a, link.a_port)] = shift
+        shifts[(link.b, link.b_port)] = shift
+    return shifts
+
+
+def apply_port_cost_shifts(clients, topo: Topology, reg_writer=None):
+    """Write ``port_cost_shift`` register entries for both ends of fabric links."""
+    shifts = compute_port_cost_shifts(topo)
+    writer = bmv2_cli.register_write if reg_writer is None else reg_writer
+
+    by_switch = {}
+    for (sw, port), shift in sorted(shifts.items()):
+        by_switch.setdefault(sw, []).append((port, shift))
+
+    for sw, entries in by_switch.items():
+        thrift_port = clients[sw].thrift_port
+        for port, shift in entries:
+            try:
+                writer(thrift_port, REG_PORT_COST_SHIFT, port, shift)
+            except RuntimeError as exc:
+                if "invalid register" in str(exc).lower():
+                    print("[routing] WARN: %s has no %s register (skipping)"
+                          % (sw, REG_PORT_COST_SHIFT), flush=True)
+                    break
+                raise
+    return shifts
+
+
 def set_mode(clients, topo: Topology, mode: str):
     """Switch every switch between ECMP and congestion-aware at runtime."""
     for sw, client in clients.items():
@@ -116,4 +168,5 @@ def install_all(clients, topo: Topology, mode: str):
         else:
             install_spine(client, topo, sw)
     apply_queue_rates(clients, topo)
+    apply_port_cost_shifts(clients, topo)
 
