@@ -807,7 +807,7 @@ def render_text(snap, width=100):
     regs = snap["registers"]
     if regs["best_hop"] or regs["port_util"]:
         out.append("")
-        out.append("registers (source: %s)" % snap.get("register_source"))
+        out.append("registers (source: %s; DRE bytes)" % snap.get("register_source"))
         for sw in snap["switch_order"]:
             bh = regs["best_hop"].get(sw)
             pu = regs["port_util"].get(sw)
@@ -1033,8 +1033,8 @@ svg.spark polyline{fill:none;stroke:var(--ca);stroke-width:1.5}
  <section style="grid-column:1/-1"><h2>Fabric port throughput (packets/s)</h2><div id="ports"></div></section>
  <section><h2>lb_event_counter (total, per s)</h2><div id="events"></div></section>
  <section><h2>best_hop (leaf → dst leaf)</h2><div id="besthop"></div><div id="bhchg"></div></section>
- <section><h2>path_util (leaf → dst via spine)</h2><div id="pathutil"></div></section>
- <section><h2>port_util (queue depth)</h2><div id="portutil"></div></section>
+ <section><h2>path_util (leaf → dst via spine, DRE cost bytes)</h2><div id="pathutil"></div></section>
+ <section><h2>port_util (DRE bytes)</h2><div id="portutil"></div></section>
  <section style="grid-column:1/-1"><h2>Failover events (failover.csv)</h2><div id="failover"></div></section>
 </main>
 <script>
@@ -1091,10 +1091,10 @@ function render(s){render.last=s;
  $("bhchg").replaceChildren(s.best_hop_changes.length?el("div",{},el("h2",{style:"margin-top:10px"},"recent best_hop changes"),table(["t (s)","leaf","dst","from","to"],s.best_hop_changes.slice(0,8).map(x=>[f1(x.time_s),x.switch,x.key.replace("dst=",""),x.old_label,x.new_label]))):"");
  let mx=1;for(const v of Object.values(R.path_util))for(const x of v)mx=Math.max(mx,x.value);
  const pu=s.switch_order.filter(sw=>R.path_util[sw]);
- $("pathutil").replaceChildren(pu.length?table(["leaf","dst","via","path_util"],pu.flatMap(sw=>R.path_util[sw].map(x=>[sw,x.dst,x.spine||("port "+x.uplink),el("td",{},heat(x.value,mx))]))):el("p",{class:"dim"},"-"));
+ $("pathutil").replaceChildren(pu.length?table(["leaf","dst","via","path_util (bytes)"],pu.flatMap(sw=>R.path_util[sw].map(x=>[sw,x.dst,x.spine||("port "+x.uplink),el("td",{},heat(x.value,mx))]))):el("p",{class:"dim"},"-"));
  let mq=1;for(const v of Object.values(R.port_util))for(const x of v)mq=Math.max(mq,x.value);
  const qu=s.switch_order.filter(sw=>R.port_util[sw]);
- $("portutil").replaceChildren(qu.length?table(["switch","port","peer","port_util"],qu.flatMap(sw=>R.port_util[sw].map(x=>[sw,x.port,el("td",{class:"l"},x.peer?"→ "+x.peer:""),el("td",{},heat(x.value,mq))]))):el("p",{class:"dim"},"-"));
+ $("portutil").replaceChildren(qu.length?table(["switch","port","peer","port_util (bytes)"],qu.flatMap(sw=>R.port_util[sw].map(x=>[sw,x.port,el("td",{class:"l"},x.peer?"→ "+x.peer:""),el("td",{},heat(x.value,mq))]))):el("p",{class:"dim"},"-"));
  // failover
  const fmt=t=>t?new Date(t*1000).toLocaleTimeString():"-";
  $("failover").replaceChildren(s.failover.length?table(["event","link","detector","fault","detected","tables updated","update ms","switches"],s.failover.map(e=>[el("td",{class:e.event==="down"?"bad":"good"},e.event),e.link,e.detector,fmt(e.fault_time_s),fmt(e.detect_time_s),fmt(e.update_done_time_s),f1(e.update_ms),e.affected_switches.join(", ")])):el("p",{class:"dim"},"no failover events"));
