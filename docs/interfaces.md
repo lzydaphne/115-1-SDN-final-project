@@ -58,13 +58,17 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 
 | 名稱 | 大小 | index | 內容 |
 |---|---|---|---|
-| `port_util` | MAX_PORTS | egress port | 壅塞值（目前是 queue depth） |
-| `path_util` / `path_ts` | MAX_LEAVES×MAX_SPINES | `dst_leaf*MAX_SPINES + uplink_index` | 最近一次 probe 的路徑壅塞值 / 時間 |
+| `port_util` | MAX_PORTS | egress port | 壅塞值，改成 DRE 流量估計，單位 bytes，由 ingress 寫入 |
+| `path_util` / `path_ts` | MAX_LEAVES×MAX_SPINES | `dst_leaf*MAX_SPINES + uplink_index` | 最近一次 probe 的路徑壅塞值，單位跟著變成 bytes，並已乘上容量係數 / 時間 |
 | `best_hop` / `best_util` / `best_ts` | MAX_LEAVES | dst_leaf | 目前最佳 uplink port |
 | `flowlet_ts` / `flowlet_port` | FLOWLET_TABLE_SIZE | hash | flowlet 狀態 |
 | `egress_port_counter` (counter) | MAX_PORTS | egress port | packets/bytes |
 | `uplink_choice_counter` (counter) | MAX_PORTS | 被選中的 uplink port | packets/bytes |
 | `lb_event_counter` (counter) | NUM_EVENTS | `EV_*` | packets：0 `new_flowlet`、1 `all_stale`、2 `failover_repin`、3 `probe_rx`、4 `probe_origin`、5 `no_route` |
+| `port_util_ts` | MAX_PORTS	|  | bit<48>，該 port 的 DRE 上次更新時間（us），只有 P4 使用 |
+| `port_cost_shift` | MAX_PORTS |	 | bit<8>，容量係數，由 controller 寫入，預設 0 |
+| `DRE_TAU_US` | 131072 |  | DRE 時間常數 |
+| `DRE_TAU_SHIFT` | 17 |  | P4 內部參數 |
 
 讀 register：`common.bmv2_cli.register_read_all(thrift_port, "path_util")`；
 讀 counter：`SwitchClient.read_counter("egress_port_counter")`。
