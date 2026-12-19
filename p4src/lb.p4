@@ -35,6 +35,8 @@
 
 /* 每個 egress port 的壅塞值，egress pipeline 更新 */
 register<bit<32>>(MAX_PORTS) port_util;
+register<bit<48>>(MAX_PORTS) port_util_ts;     // last DRE update (us)
+register<bit<8>>(MAX_PORTS)  port_cost_shift;  // 0 = fastest link; written by controller
 
 /* 每條路徑 (dst_leaf, uplink index) 最近一次 probe 的結果
  * index = dst_leaf * MAX_SPINES + uplink_index */

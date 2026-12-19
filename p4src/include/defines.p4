@@ -46,5 +46,7 @@ const bit<32> EV_NO_ROUTE       = 5; // ipv4_lpm 沒命中而丟棄
 /* 時間常數，單位 microseconds（bmv2 ingress_global_timestamp 單位是 us） */
 const bit<48> FLOWLET_TIMEOUT_US = 50000;   // flowlet 間隔門檻，TODO(P4) 調參
 const bit<48> PATH_TIMEOUT_US    = 200000;  // probe 多久沒更新就視為路徑失效（data-plane failover），約 4 個 probe 週期
+const bit<48> DRE_TAU_US         = 131072;  // DRE time constant, 2^17 us
+const bit<8>  DRE_TAU_SHIFT      = 17;      // log2(DRE_TAU_US)
 
 #endif

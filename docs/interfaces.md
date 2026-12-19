@@ -35,6 +35,7 @@
 | `MAX_PORTS` / `MAX_LEAVES` / `MAX_SPINES` | 32 / 16 / 8 | register 大小 |
 | `ECMP_BUCKETS` | 16 | |
 | `FLOWLET_TIMEOUT_US` / `PATH_TIMEOUT_US` | 50000 / 200000 | P4 內部參數，P4 負責人可以自己調 |
+| `DRE_TAU_US` / `DRE_TAU_SHIFT` | 131072 / 17 | DRE 時間常數（`2^17` us），P4 內部參數 |
 
 ## 3. P4 header
 
@@ -58,8 +59,10 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 
 | 名稱 | 大小 | index | 內容 |
 |---|---|---|---|
-| `port_util` | MAX_PORTS | egress port | 壅塞值（目前是 queue depth） |
-| `path_util` / `path_ts` | MAX_LEAVES×MAX_SPINES | `dst_leaf*MAX_SPINES + uplink_index` | 最近一次 probe 的路徑壅塞值 / 時間 |
+| `port_util` | MAX_PORTS | egress port | 壅塞值：未 shift 的原始 DRE 流量估計（單位 bytes，由 ingress 寫入；T24 實作前暫為 queue depth） |
+| `port_util_ts` | MAX_PORTS | egress port | `bit<48>`，該 port 的 DRE 上次更新時間（us），只有 P4 使用 |
+| `port_cost_shift` | MAX_PORTS | egress port | `bit<8>`，容量左移位數（`cost = port_util << port_cost_shift`，單位等同等效 bytes；上限 `0–8`），由 controller 對所有 fabric link 兩端依 `round(log2(max_rate_pps / rate_pps))` 寫入（最快 link 與無 `rate_pps` 的不限速 link 為 `0`，如 `1000→0`、`500→1`；host port 維持 `0`） |
+| `path_util` / `path_ts` | MAX_LEAVES×MAX_SPINES | `dst_leaf*MAX_SPINES + uplink_index` | 最近一次 probe 的路徑成本（已套用 `<< port_cost_shift`，單位等同等效 bytes） / 時間（us） |
 | `best_hop` / `best_util` / `best_ts` | MAX_LEAVES | dst_leaf | 目前最佳 uplink port |
 | `flowlet_ts` / `flowlet_port` | FLOWLET_TABLE_SIZE | hash | flowlet 狀態 |
 | `egress_port_counter` (counter) | MAX_PORTS | egress port | packets/bytes |
