@@ -119,6 +119,7 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 | `lb_events.csv` | `time_s, switch, event, packets`（`lb_event_counter` 的累計值，event 用名稱） |
 | `failover.csv` | `event,link,detector,fault_time_s,detect_time_s,update_done_time_s,update_ms,affected_switches`（無外部注入時間時 `fault_time_s` 為空字串；`affected_switches` 以 `;` 分隔）|
 | `summary.json` | `jct_s, iter_times_s, iter_time_median_s, fct_mean_s, fct_p50_s, fct_p99_s, flows_finished, flows_expected, git_commit` + 設定。有多個 iteration 時，第 0 個當暖機，不算進中位數 |
+| `register_stats.csv` | `time_s, switch, register, index, key, value` |
 | `controller.log`、`*-p4runtime-requests.txt`、`logs/<switch>.log` | debug 用 |
 
 ### `failover.csv` 欄位說明
@@ -131,3 +132,15 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 - `update_done_time_s`：所有受影響 switch 完成 P4Runtime 表格更新的時間（epoch 秒）
 - `update_ms`：`(update_done_time_s - detect_time_s) * 1000`（表格更新耗時，ms）
 - `affected_switches`：本次更新表格的 switch 清單，以 `;` 分隔（例如 `leaf1;leaf2;leaf3;leaf4`）
+
+### `register_stats.csv` 欄位說明：
+
+- `time_s`：相對於 monitor 啟動的秒數（與 `port_stats.csv`、`lb_events.csv` 相同基準時間 `t0`）。
+- `switch`：交換器名稱（例如 `leaf1`、`spine2`）。
+- `register`：register 名稱，依 `docs/interfaces.md` 第 5 節（`port_util`、`path_util`、`best_hop`、`best_util`）。
+- `index`：BMv2 register 原始整數索引（例如 `port`、`dst_leaf * MAX_SPINES + uplink_index`、`dst_leaf`）。
+- `key`：依拓樸展開的語意標籤，方便 `analysis/` 直接分組畫圖（含逗號時依 RFC 4180 加引號，例如 `"dst=<dst_leaf>,uplink=<port>"`）：
+  - `port_util`：`port=<p>`（僅記錄拓樸中有效 port）
+  - `path_util`：`dst=<dst_leaf>,uplink=<port>`（僅記錄 `dst_leaf != switch` 與各 uplink）
+  - `best_hop` / `best_util`：`dst=<dst_leaf>`（僅記錄 `dst_leaf != switch`）
+- `value`：register 整數值。
