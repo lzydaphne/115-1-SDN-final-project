@@ -117,6 +117,17 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 | `flows.csv` | `flow_id, src, dst, size_bytes, tag, start_time, end_time, fct_s, iter, sport`（時間是 epoch 秒） |
 | `port_stats.csv` | `time_s, switch, port, tx_packets, tx_bytes`（累計值） |
 | `lb_events.csv` | `time_s, switch, event, packets`（`lb_event_counter` 的累計值，event 用名稱） |
-| `failover.csv` | TODO(CTRL) 定義後補上（T40） |
+| `failover.csv` | `event,link,detector,fault_time_s,detect_time_s,update_done_time_s,update_ms,affected_switches`（無外部注入時間時 `fault_time_s` 為空字串；`affected_switches` 以 `;` 分隔）|
 | `summary.json` | `jct_s, iter_times_s, iter_time_median_s, fct_mean_s, fct_p50_s, fct_p99_s, flows_finished, flows_expected, git_commit` + 設定。有多個 iteration 時，第 0 個當暖機，不算進中位數 |
 | `controller.log`、`*-p4runtime-requests.txt`、`logs/<switch>.log` | debug 用 |
+
+### `failover.csv` 欄位說明
+
+- `event`：`down` 或 `up`
+- `link`：標準化後的 link 名稱 `<leaf>-<spine>`（例如 `leaf1-spine1`）
+- `detector`：偵測方式（`counter` / `probe` / `event`）
+- `fault_time_s`：故障注入時間（epoch 秒，與 `flows.csv` 相同時鐘）；當偵測方式無法直接得知外部注入時間時為空字串（若後續依 H4 由 runner 提供事件通知檔，則自動填入）
+- `detect_time_s`：controller 判定斷線／恢復的時間（epoch 秒）
+- `update_done_time_s`：所有受影響 switch 完成 P4Runtime 表格更新的時間（epoch 秒）
+- `update_ms`：`(update_done_time_s - detect_time_s) * 1000`（表格更新耗時，ms）
+- `affected_switches`：本次更新表格的 switch 清單，以 `;` 分隔（例如 `leaf1;leaf2;leaf3;leaf4`）
