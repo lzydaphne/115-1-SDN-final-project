@@ -8,9 +8,18 @@ every datagram; interruption time is the longest gap between arrivals
 Packet (network order), padded with zeros to ``bytes`` (default 200):
   seq u32, send_time f64     # send_time is epoch seconds
 
-jsonl, one object per received packet (this is the producer side of the
-format; docs/interfaces.md does not list it yet):
+jsonl, one object per received packet. This is the producer-side contract
+for ``udp_seq.jsonl`` (``docs/interfaces.md`` is owned by role D and does
+not list it yet):
   {"flow": "h11-h21", "seq": 0, "send_time": <epoch s>, "recv_time": <epoch s>}
+
+Experiment config key ``udp_seq`` (see
+``experiments/configs/t31_udp_seq_linkfail.json``). Role D's runner is
+expected to start this module when the key is present:
+  {"pps": 500, "bytes": 200, "duration_s": 20, "port": 5002,
+   "flows": [{"src": "h11", "dst": "h21", "sport": 41001}, ...]}
+Until the runner launches ``python3 -m workload.udp_seq``, a config with
+``udp_seq`` still runs only the TCP workload.
 
 Defaults: 500 pps, 200 bytes, UDP port 5002 (TCP agents use 5001).
 
@@ -28,6 +37,7 @@ import time
 PORT = 5002
 DEFAULT_PPS = 500
 DEFAULT_BYTES = 200
+JSONL_FIELDS = ("flow", "seq", "send_time", "recv_time")
 HDR = struct.Struct("!Id")
 
 
