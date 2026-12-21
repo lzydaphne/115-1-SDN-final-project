@@ -7,6 +7,8 @@ import json
 import os
 import sys
 
+import pytest
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 
@@ -140,6 +142,54 @@ def test_reconcile_all_uplinks_down_does_not_crash():
     # Should log warning and not raise ValueError
     reconcile_routes(clients, topo, {("leaf1", "spine1"), ("leaf1", "spine2")}, buckets, lpm)
     assert buckets["leaf1"] == (3, 4)
+
+
+@pytest.mark.parametrize("sender,port,peer", [
+    ("leaf1", 3, "spine1-eth1"),
+    ("spine1", 1, "leaf1-eth3"),
+])
+def test_rx_arrival_during_confirming_tx_read(sender, port, peer):
+    topo = Topology.load(TOPO_4X2)
+    clients = make_clients(topo)
+    rx = {peer: 0}
+    mgr = LinkFailoverManager(clients, topo, interval_s=.02,
+                              rx_reader=lambda name: rx.get(name, 0))
+    tx = {}
+    clients[sender].counters[C.CTR_EGRESS] = tx
+    assert mgr.step(now_mono=0) == []
+    tx[port] = (3, 150)
+    assert mgr.step(now_mono=.02) == []
+
+    def read_during_delivery(counter):
+        rx[peer] = 6
+        return {port: (6, 300)}
+
+    clients[sender].read_counter = read_during_delivery
+    assert mgr.step(now_mono=.04) == []
+    assert not mgr.failed_links
+    assert not any(c.writes for c in clients.values())
+
+    # Sustained loss after the late delivery must still trigger a real event.
+    clients[sender].read_counter = lambda _: {port: (9, 450)}
+    assert mgr.step(now_mono=.06) == []
+    clients[sender].read_counter = lambda _: {port: (12, 600)}
+    assert mgr.step(now_mono=.08) == [("down", ("leaf1", "spine1"), None)]
+
+
+@pytest.mark.parametrize("latest", [None, 0])
+def test_unavailable_or_reset_rx_during_confirmation(latest):
+    topo = Topology.load(TOPO_4X2)
+    clients = make_clients(topo)
+    samples = iter([50, 50, 50, latest, 50])
+
+    def read_rx(name):
+        return next(samples) if name == "spine1-eth1" else 0
+
+    mgr = LinkFailoverManager(clients, topo, interval_s=.02, rx_reader=read_rx)
+    for step in range(4):
+        clients["leaf1"].counters[C.CTR_EGRESS] = {3: (50 + step * 3, 0)}
+        assert mgr.step(now_mono=step * .02) == []
+    assert not mgr.failed_links
 
 
 def test_counter_detector_blackhole_no_false_positives_and_recovery(tmp_path):

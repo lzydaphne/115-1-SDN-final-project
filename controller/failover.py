@@ -190,9 +190,21 @@ class CounterDetector:
                     st[1] += d_tx
                     st[2] += 1
                 st = self._blackout.get(bkey)
-                if st is not None and st[1] >= self.min_tx_pkts:
-                    if st[2] >= self.confirm_polls or (now_mono - st[0]) >= self.confirm_s - 1e-6:
-                        tripped = True
+                if st is None or st[1] < self.min_tx_pkts:
+                    continue
+                if st[2] < self.confirm_polls and now_mono - st[0] < self.confirm_s - 1e-6:
+                    continue
+                # RX may have advanced while the switch RPCs were in flight.
+                # Recheck only the suspected direction before changing routes.
+                peer = (spine, sport) if idx == 0 else (leaf, lport)
+                intf = self.topo.intf_name(*peer)
+                latest = self.rx_reader(intf)
+                if latest is None or latest != rx_snap[intf]:
+                    self._blackout.pop(bkey, None)
+                    self._prev_rx[intf] = latest
+                    continue
+                tripped = True
+                break
             if tripped:
                 self._down_rx[link_key] = [False, False]
                 for idx in (0, 1):
