@@ -96,6 +96,7 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 - `deps` 裡的 flow 必須是 sender 自己送的或自己收的（sender 本地就能知道它們有沒有完成）。
 - `iter`：第幾個 iteration（`build_flows` 產生，後面的 iteration 在本地 barrier 加上 `think_s` 之後才開始）。
 - `sport`：固定的 TCP source port（`null` 時由 kernel 選）。同一個 seed 在不同模式下 5-tuple 完全相同，可以成對比較。
+- `rcv_pkts`（可選）：接收端 socket buffer 上限（單位為 MSS 個數）。未填時 agent 預設夾 64 個 MSS；`0` 表示不夾 socket buffer。
 - 新 pattern 只要寫「一個 iteration」的函式並加進 `PATTERNS`，iteration、think time、seed 都由 `workload.collectives.build_flows` 處理。
 
 ### 實驗設定（`experiments/configs/*.json`）
@@ -108,6 +109,18 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 `failure.method`：`netem`（預設，100% loss）或 `ifdown`（會讓 bmv2 卡住，只用來重現問題）。`at_s` 是相對於 workload 開始的時間。
 `workload` 裡的 `iterations`（預設 1）、`think_s`（預設 0）、`seed`（預設 null）由 `build_flows` 處理；
 其他欄位會原封不動當 keyword argument 傳給 pattern 函式。`--seed` 可以在命令列覆寫 seed。
+- `workload` 另支援 `start_jitter_ms`（預設 `0`）、`chunks`（預設 `1`）、`chunk_gap_ms`（預設 `0`）。當 `chunks > 1` 時，同一則訊息會拆成多條 flow、共用 `sport`，tag 改為 `<tag>/m<id>/c<i>`。
+- 可選頂層鍵 `udp_seq`：用來設定背景 UDP sequence stream（例如 E4 failover 量測），欄位如下：
+  ```json
+  "udp_seq": {
+    "pps": 500,
+    "bytes": 200,
+    "duration_s": 20,
+    "port": 5002,
+    "flows": [{"src": "h11", "dst": "h21", "sport": 41001}]
+  }
+  ```
+UDP 預設 `port = 5002`、`pps = 500`、`bytes = 200`。
 
 ### 實驗輸出（`results/<name>_<mode>/<timestamp>/`）
 | 檔案 | 欄位 |
@@ -120,6 +133,7 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 | `failover.csv` | `event,link,detector,fault_time_s,detect_time_s,update_done_time_s,update_ms,affected_switches`（無外部注入時間時 `fault_time_s` 為空字串；`affected_switches` 以 `;` 分隔）|
 | `summary.json` | `jct_s, iter_times_s, iter_time_median_s, fct_mean_s, fct_p50_s, fct_p99_s, flows_finished, flows_expected, git_commit` + 設定。有多個 iteration 時，第 0 個當暖機，不算進中位數 |
 | `register_stats.csv` | `time_s, switch, register, index, key, value` |
+| `udp_seq.jsonl` | 每行一個 JSON 物件，欄位為 `flow`, `seq`, `send_time`, `recv_time`（epoch 秒）；僅在設定有 `udp_seq` 時產生 |
 | `controller.log`、`*-p4runtime-requests.txt`、`logs/<switch>.log` | debug 用 |
 
 ### `failover.csv` 欄位說明
@@ -144,3 +158,10 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
   - `path_util`：`dst=<dst_leaf>,uplink=<port>`（僅記錄 `dst_leaf != switch` 與各 uplink）
   - `best_hop` / `best_util`：`dst=<dst_leaf>`（僅記錄 `dst_leaf != switch`）
 - `value`：register 整數值。
+
+### `udp_seq.jsonl` 欄位說明
+
+- `flow`：flow 識別名稱（例如 `h11-h21`）。
+- `seq`：封包序號（從 0 開始遞增）。
+- `send_time`：發送時間（epoch 秒，與 `flows.csv` 相同時鐘）。
+- `recv_time`：接收時間（epoch 秒，用於搭配 `send_time` 與 `seq` 計算斷線中斷時間）。
