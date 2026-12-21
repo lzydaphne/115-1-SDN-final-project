@@ -80,8 +80,9 @@ def close_socket(sock, linger=False):
 
 
 class Agent:
-    def __init__(self, host, flows, t0, out_path, port=PORT):
+    def __init__(self, host, flows, t0, out_path, port=PORT, live_path=None):
         self.host = host
+        self.live_path = live_path   # optional: one CSV line per finished flow, written at once
         self.t0 = t0
         self.out_path = out_path
         self.port = port
@@ -182,10 +183,14 @@ class Agent:
             close_socket(s, linger=linger)
         end = time.time()
         self.mark_done(f["id"])
+        rec = [f["id"], f["src"], f["dst"], f["size_bytes"], f["tag"],
+               "%.6f" % start, "%.6f" % end, "%.6f" % (end - start),
+               f.get("iter", 0), f.get("sport") or ""]
         with self.cv:
-            self.records.append([f["id"], f["src"], f["dst"], f["size_bytes"], f["tag"],
-                                 "%.6f" % start, "%.6f" % end, "%.6f" % (end - start),
-                                 f.get("iter", 0), f.get("sport") or ""])
+            self.records.append(rec)
+            if self.live_path:                       # experiments/demo.py tails this
+                with open(self.live_path, "a") as fh:
+                    fh.write(",".join(str(x) for x in rec) + "\n")
 
     def run(self, timeout_s):
         ready = threading.Event()
@@ -219,10 +224,11 @@ def main():
     p.add_argument("--t0", type=float, required=True, help="experiment start (epoch s)")
     p.add_argument("--out", required=True)
     p.add_argument("--timeout-s", type=float, default=120)
+    p.add_argument("--live-out", help="also append each finished flow to this CSV right away")
     a = p.parse_args()
     with open(a.flows) as f:
         flows = json.load(f)["flows"]
-    ok = Agent(a.host, flows, a.t0, a.out).run(a.timeout_s)
+    ok = Agent(a.host, flows, a.t0, a.out, live_path=a.live_out).run(a.timeout_s)
     raise SystemExit(0 if ok else 1)
 
 
