@@ -34,7 +34,9 @@
 | `MCAST_GRP_UPLINKS` / `MCAST_GRP_LEAVES` | 1 / 2 | |
 | `MAX_PORTS` / `MAX_LEAVES` / `MAX_SPINES` | 32 / 16 / 8 | register 大小 |
 | `ECMP_BUCKETS` | 16 | |
-| `FLOWLET_TIMEOUT_US` / `PATH_TIMEOUT_US` | 50000 / 200000 | P4 內部參數，P4 負責人可以自己調 |
+| `FLOWLET_TIMEOUT_US` / `PATH_TIMEOUT_US` | 200000 / 200000 | 預設值；執行期可用 controller `--flowlet-timeout-ms` / `--path-timeout-ms` 覆寫（寫 `flowlet_timeout_us` / `path_timeout_us` register） |
+| `DRE_PKT_COST` | 1500 | DRE 每個封包加多少（容量以 pps 計，所以每個封包都算滿封包） |
+| `RESERVE_BYTES` | 48000 | CA 選定 uplink 時預扣的 DRE（T28） |
 | `DRE_TAU_US` / `DRE_TAU_SHIFT` | 131072 / 17 | DRE 時間常數（`2^17` us），P4 內部參數 |
 
 ## 3. P4 header
@@ -59,15 +61,19 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 
 | 名稱 | 大小 | index | 內容 |
 |---|---|---|---|
-| `port_util` | MAX_PORTS | egress port | 壅塞值：未 shift 的原始 DRE 流量估計（單位 bytes，由 ingress 寫入；T24 實作前暫為 queue depth） |
+| `port_util` | MAX_PORTS | egress port | 壅塞值：未 shift 的 DRE（每個封包加 `DRE_PKT_COST`，CA 選路時另加 `RESERVE_BYTES`；由 ingress 寫入） |
 | `port_util_ts` | MAX_PORTS | egress port | `bit<48>`，該 port 的 DRE 上次更新時間（us），只有 P4 使用 |
 | `port_cost_shift` | MAX_PORTS | egress port | `bit<8>`，容量左移位數（`cost = port_util << port_cost_shift`，單位等同等效 bytes；上限 `0–8`），由 controller 對所有 fabric link 兩端依 `round(log2(max_rate_pps / rate_pps))` 寫入（最快 link 與無 `rate_pps` 的不限速 link 為 `0`，如 `1000→0`、`500→1`；host port 維持 `0`） |
 | `path_util` / `path_ts` | MAX_LEAVES×MAX_SPINES | `dst_leaf*MAX_SPINES + uplink_index` | 最近一次 probe 的路徑成本（已套用 `<< port_cost_shift`，單位等同等效 bytes） / 時間（us） |
-| `best_hop` / `best_util` / `best_ts` | MAX_LEAVES | dst_leaf | 目前最佳 uplink port |
+| `best_hop` / `best_util` / `best_ts` | MAX_LEAVES | dst_leaf | 保留（HULA 原版用）；目前的 CA 是每條 uplink 各自比較，不寫這三個 |
+| `flowlet_timeout_us` / `path_timeout_us` | 1 | 0 | `bit<48>`，0 = 用 defines.p4 的預設值；controller 寫入 |
 | `flowlet_ts` / `flowlet_port` | FLOWLET_TABLE_SIZE | hash | flowlet 狀態 |
 | `egress_port_counter` (counter) | MAX_PORTS | egress port | packets/bytes |
 | `uplink_choice_counter` (counter) | MAX_PORTS | 被選中的 uplink port | packets/bytes |
 | `lb_event_counter` (counter) | NUM_EVENTS | `EV_*` | packets：0 `new_flowlet`、1 `all_stale`、2 `failover_repin`、3 `probe_rx`、4 `probe_origin`、5 `no_route` |
+
+Probe 會設 `standard_metadata.priority = 1`。交換器用 `--priority-queues 2` 啟動，`set_queue_rate` 對每個 priority queue 各自限速，
+所以 probe 不占資料 queue（priority 0）的名額。
 
 讀 register：`common.bmv2_cli.register_read_all(thrift_port, "path_util")`；
 讀 counter：`SwitchClient.read_counter("egress_port_counter")`。
@@ -109,6 +115,16 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 `workload` 裡的 `iterations`（預設 1）、`think_s`（預設 0）、`seed`（預設 null）由 `build_flows` 處理；
 其他欄位會原封不動當 keyword argument 傳給 pattern 函式。`--seed` 可以在命令列覆寫 seed。
 
+選用的 `udp_seq`（E4，量中斷時間）：runner 在 `t0` 從每條的 `src` 送 `workload.udp_seq`，`dst` 收，
+UDP port 依序是 `port`、`port + 1`、…；`sport_seed_offset` 讓 source port 加上 `offset × (seed − 1)`：
+```json
+"udp_seq": {"pps": 50, "bytes": 200, "duration_s": 20, "port": 5002, "sport_seed_offset": 100,
+            "flows": [{"src": "h11", "dst": "h21", "sport": 41001}]}
+```
+
+`controller_args` 常用的選項：`--probe-interval-ms`、`--no-failover`（關掉 controller 的 failover，只剩 data-plane failover）、
+`--no-cost-shift`（不寫 `port_cost_shift`，CA 不知道 link 容量）、`--flowlet-timeout-ms`、`--path-timeout-ms`。
+
 ### 實驗輸出（`results/<name>_<mode>/<timestamp>/`）
 | 檔案 | 欄位 |
 |---|---|
@@ -118,9 +134,13 @@ Multicast group：leaf 的 group 1 = 所有 uplink；spine 的 group 2 = 所有 
 | `port_stats.csv` | `time_s, switch, port, tx_packets, tx_bytes`（累計值） |
 | `lb_events.csv` | `time_s, switch, event, packets`（`lb_event_counter` 的累計值，event 用名稱） |
 | `failover.csv` | `event,link,detector,fault_time_s,detect_time_s,update_done_time_s,update_ms,affected_switches`（無外部注入時間時 `fault_time_s` 為空字串；`affected_switches` 以 `;` 分隔）|
-| `summary.json` | `jct_s, iter_times_s, iter_time_median_s, fct_mean_s, fct_p50_s, fct_p99_s, flows_finished, flows_expected, git_commit` + 設定。有多個 iteration 時，第 0 個當暖機，不算進中位數 |
+| `summary.json` | `jct_s, iter_times_s, iter_time_median_s, fct_mean_s, fct_p50_s, fct_p95_s, fct_p99_s, flows_finished, flows_expected, seed, git_commit, t0, failure_events, tcp_retrans_segs, loadavg_start, loadavg_end` + 設定；有 `udp_seq` 時另有 `udp_seq`（每條 flow 的 `packets, missing, interruption_s, gap_p99_s, seq_min, seq_max`）和 `udp_interruption_max_s`。有多個 iteration 時，第 0 個當暖機，不算進中位數。`failure_events` 是 `[{"event": "down"/"up", "link", "method", "time": epoch 秒, "t_rel_s"}]`，跟 `failover.csv` 同一個時鐘；`tcp_retrans_segs` 是所有 host 的 `Tcp: RetransSegs` 增量 |
+| `udp_seq.jsonl`、`udp_<src>-<dst>.jsonl` | 有 `udp_seq` 時：每個收到的封包一行 `{"flow", "seq", "send_time", "recv_time"}`（epoch 秒） |
 | `register_stats.csv` | `time_s, switch, register, index, key, value` |
 | `controller.log`、`*-p4runtime-requests.txt`、`logs/<switch>.log` | debug 用 |
+
+Batch（`experiments/batch.py`）：`results/batch/<exp>.jsonl`，每個 run 一行 `{"exp", "config", "mode", "seed", "ok", "out_dir", "rc", "elapsed_s"}`。
+分析（`analysis/report.py`）：`docs/figures/metrics_summary.csv`，欄位 `exp_id, mode, pattern, metric, unit, median, q1, q3, iqr, n_runs, seeds, config, git_commit, accept_id, threshold, pass, figure, source_runs`。
 
 ### `failover.csv` 欄位說明
 
