@@ -9,7 +9,8 @@
     "chunks": 10,
     "chunk_gap_ms": 200,
     "iterations": 1,
-    "seed": 1
+    "seed": 1,
+    "rcv_pkts": 0
   },
   "udp_seq": {
     "pps": 50,
