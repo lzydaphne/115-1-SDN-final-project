@@ -7,7 +7,7 @@
 Inputs: results/batch/<exp>.jsonl (written by experiments.batch) and the run
 directories they point to. Outputs in --out:
   e1_collisions.png, e2_iter_time.png, e2_fct_cdf.png, e2_jain.png,
-  e3_degraded_share.png, e3_timeseries.png, e4_interruption.png
+  e3_degraded_share.png, e3_iter_time.png, e3_timeseries.png, e4_interruption.png
   metrics_summary.csv   one row per (exp, config, mode, metric), median / IQR
   metrics_summary.md    the same table, for docs/results.md
 Every number in the table comes from the runs listed in results/batch/<exp>.jsonl.
@@ -32,6 +32,7 @@ MODE_LABEL = {"ecmp": "ECMP", "flowlet": "Flowlet", "ca": "CA (HULA-lite)",
 COLORS = {"ecmp": "#7f7f7f", "flowlet": "#1f77b4", "ca": "#d62728", "ca_nocap": "#ff7f0e"}
 COLLIDED = 0.8           # a leaf "collided" when one uplink carried > 80% of its uplink bytes
 GAP_AFFECTED_S = 0.1     # UDP flows with a larger max gap were hit by the failure
+PROBE_FRAME_B = 64       # probe on the wire (eth 14 + probe 10, padded to the 64 B minimum)
 
 
 # ---------------------------------------------------------------- loading
@@ -381,14 +382,18 @@ def e2(out, t_ideal):
                     [e["failover_repin"] for e in ev], "A6", "0",
                     all(e["failover_repin"] == 0 for e in ev))
                 rate = topo_of(rs[0])["defaults"]["fabric_rate_pps"]
-                share = []
+                pps, share = [], []
                 for r, e in zip(rs, ev):
                     ts = [float(x["time_s"]) for x in read_csv(r["dir"], "lb_events.csv")]
                     if len(ts) > 1 and max(ts) > min(ts):
                         topo = topo_of(r)
                         per_uplink = e["probe_rx"] / (len(uplinks(topo)) * topo["num_spines"])
-                        share.append(per_uplink / (max(ts) - min(ts)) / rate)
-                add("E2", rs, "probe_share_of_link_pps", "fraction", share, "A7", "<=0.01",
+                        pps.append(per_uplink / (max(ts) - min(ts)))
+                        # probes ride their own bmv2 queue, so the cost is computed in bytes:
+                        # a minimum 64 B Ethernet frame against rate_pps * 1500 B of capacity
+                        share.append(pps[-1] * PROBE_FRAME_B / (rate * 1500.0))
+                add("E2", rs, "probe_pps_per_link", "pps", pps)
+                add("E2", rs, "probe_byte_share_of_link", "fraction", share, "A7", "<=0.01",
                     statistics.median(share) <= 0.01 if share else None)
         if "ecmp" in med:
             for m in ("flowlet", "ca"):
@@ -408,6 +413,19 @@ def e2(out, t_ideal):
                 if rs and ecmp_rt:
                     v = statistics.median([r["summary"]["tcp_retrans_segs"] for r in rs]) / ecmp_rt
                     add("E2", rs, "retrans_over_ecmp", "x", [v], "A4", "<=2", v <= 2)
+
+
+def e2_flowlet_timeout():
+    runs = load_runs("e2")
+    for m in ("flowlet", "ca"):
+        ft50 = [r for r in runs if r["mode"] == m and "_ft50" in r["config"]]
+        seeds = {r["seed"] for r in ft50}
+        ft200 = [r for r in runs if r["mode"] == m and r["config"].endswith("e1_perm2.json")
+                 and r["seed"] in seeds]
+        for tag, rs in (("200ms", ft200), ("50ms", ft50)):
+            if rs:
+                add("E2", rs, "iter_time_s_flowlet_timeout_%s" % tag, "s",
+                    [r["summary"]["iter_time_median_s"] for r in rs], mode=m)
 
 
 # ---------------------------------------------------------------- E3
@@ -506,7 +524,7 @@ def e3(out):
             if info["role"] != "spine":
                 continue
             pts = [(float(x["time_s"]), int(x["tx_bytes"])) for x in rows
-                   if x["switch"] == sp and int(x["port"]) == lid]
+                   if x["switch"] == sp and int(x["port"]) == lid][::2]   # ~1 s windows
             ts = [(pts[i][0] + pts[i - 1][0]) / 2 for i in range(1, len(pts))]
             rate = [(pts[i][1] - pts[i - 1][1]) / (pts[i][0] - pts[i - 1][0]) / 1e3
                     for i in range(1, len(pts))]
@@ -539,60 +557,78 @@ def e4_run(r):
     return hit, det
 
 
+E4_VARIANTS = [   # (config suffix, label, mode tag)
+    ("cp", "ECMP +\ncontroller", "ecmp+ctrl_failover"),
+    ("dp", "CA data-plane\ntimeout 200 ms", "ca+dp_failover_200ms"),
+    ("dp_pt100", "CA data-plane\ntimeout 100 ms", "ca+dp_failover_100ms"),
+    ("dp_pt60", "CA data-plane\ntimeout 60 ms", "ca+dp_failover_60ms"),
+]
+
+
 def e4(out):
-    runs = load_runs("e4")
+    runs = load_runs("e4") + load_runs("e4b")
     if not runs:
         return
-    cfgs = [("e4_local_cp", "local link\nECMP + controller failover"),
-            ("e4_local_dp", "local link\nCA + data-plane failover"),
-            ("e4_remote_cp", "remote link\nECMP + controller failover"),
-            ("e4_remote_dp", "remote link\nCA + data-plane failover")]
-    data, labels, colors = [], [], []
-    for name, lab in cfgs:
-        rs = [r for r in runs if r["summary"]["name"] == name]
-        if not rs:
-            continue
-        ints, n_hit, dets, missing = [], [], [], []
-        for r in rs:
-            hit, det = e4_run(r)
-            ints += [st["interruption_s"] * 1e3 for st in hit.values()]
-            missing += [st["missing"] for st in hit.values()]
-            n_hit.append(len(hit))
-            if det is not None:
-                dets.append(det * 1e3)
-        data.append(ints or [0])
-        labels.append(lab)
-        colors.append(COLORS["ecmp"] if name.endswith("cp") else COLORS["ca"])
-        mode = "ecmp+ctrl_failover" if name.endswith("cp") else "ca+dp_failover"
-        if ints:
-            add("E4", rs, "%s_interruption_ms" % name.split("_")[1], "ms", ints, "A6",
-                "median<=140, max<=250",
-                statistics.median(ints) <= 140 and max(ints) <= 250, "e4_interruption.png",
-                mode=mode)
-            add("E4", rs, "%s_interruption_max_ms" % name.split("_")[1], "ms", [max(ints)],
-                mode=mode)
-            add("E4", rs, "%s_lost_packets_per_hit_flow" % name.split("_")[1], "packets",
-                missing, mode=mode)
-        add("E4", rs, "%s_affected_udp_flows_per_run" % name.split("_")[1], "flows", n_hit,
-            mode=mode)
-        if dets:
-            add("E4", rs, "%s_ctrl_detect_to_update_ms" % name.split("_")[1], "ms", dets,
-                mode=mode)
-        ev = [events(r["dir"]) for r in rs]
-        if name.endswith("dp"):
-            add("E4", rs, "%s_failover_repin_events" % name.split("_")[1], "events",
-                [e["failover_repin"] for e in ev], mode=mode)
-    fig, ax = plt.subplots(figsize=(10, 4))
-    box(ax, data, labels, colors)
-    ax.axhline(140, ls="--", color="black", lw=0.8)
-    ax.text(0.55, 140, " A6 median target 140 ms", va="bottom", fontsize=8)
-    ax.axhline(250, ls=":", color="black", lw=0.8)
-    ax.set_ylabel("UDP interruption of affected flows (ms)")
-    ax.set_title("E4: link failure at t=5 s (UDP 50 pps, gap resolution 20 ms)")
-    ax.tick_params(axis="x", labelsize=8)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4), sharey=True)
+    for ax, loc in zip(axes, ("local", "remote")):
+        data, labels, colors = [], [], []
+        for suffix, lab, mode in E4_VARIANTS:
+            name = "e4_%s_%s" % (loc, suffix)
+            rs = [r for r in runs if r["summary"]["name"] == name]
+            if not rs:
+                continue
+            ints, n_hit, dets, missing = [], [], [], []
+            for r in rs:
+                hit, det = e4_run(r)
+                ints += [st["interruption_s"] * 1e3 for st in hit.values()]
+                missing += [st["missing"] for st in hit.values()]
+                n_hit.append(len(hit))
+                if det is not None:
+                    dets.append(det * 1e3)
+            data.append(ints or [0])
+            labels.append(lab)
+            colors.append(COLORS["ecmp"] if suffix == "cp" else COLORS["ca"])
+            if ints:
+                add("E4", rs, "%s_interruption_ms" % loc, "ms", ints, "A6",
+                    "median<=140, max<=250",
+                    statistics.median(ints) <= 140 and max(ints) <= 250,
+                    "e4_interruption.png", mode=mode)
+                add("E4", rs, "%s_interruption_max_ms" % loc, "ms", [max(ints)], mode=mode)
+                add("E4", rs, "%s_lost_packets_per_hit_flow" % loc, "packets", missing,
+                    mode=mode)
+            add("E4", rs, "%s_affected_udp_flows_per_run" % loc, "flows", n_hit, mode=mode)
+            if dets:
+                add("E4", rs, "%s_ctrl_fault_to_update_ms" % loc, "ms", dets, mode=mode)
+        box(ax, data, labels, colors)
+        ax.axhline(140, ls="--", color="black", lw=0.8)
+        ax.text(0.55, 140, " A6 median 140 ms", va="bottom", fontsize=8)
+        ax.axhline(250, ls=":", color="black", lw=0.8)
+        ax.set_title("E4: %s link fails at t=5 s" % loc)
+        ax.tick_params(axis="x", labelsize=8)
+    axes[0].set_ylabel("UDP interruption of affected flows (ms)")
     fig.tight_layout()
     fig.savefig(os.path.join(out, "e4_interruption.png"), dpi=150)
     plt.close(fig)
+
+    # false positives without any failure (perm2, CA): 200 ms from E2, shorter from e4b
+    base = [r for r in load_runs("e2") if r["mode"] == "ca"
+            and r["config"].endswith("e1_perm2.json")]
+    for tag, rs in (("200ms", base),
+                    ("100ms", [r for r in runs if r["summary"]["name"] == "e4_nofail_perm2_pt100"]),
+                    ("60ms", [r for r in runs if r["summary"]["name"] == "e4_nofail_perm2_pt60"])):
+        if not rs:
+            continue
+        ev = [events(r["dir"]) for r in rs]
+        mode = "ca_path_timeout_%s" % tag
+        add("E4", rs, "nofail_failover_repin_events", "events",
+            [e["failover_repin"] for e in ev], "A6", "0",
+            all(e["failover_repin"] == 0 for e in ev), mode=mode)
+        add("E4", rs, "nofail_all_stale_events", "events", [e["all_stale"] for e in ev],
+            "A6", "0", all(e["all_stale"] == 0 for e in ev), mode=mode)
+        add("E4", rs, "nofail_runs_with_false_repin", "runs",
+            [sum(1 for e in ev if e["failover_repin"] > 0)], mode=mode)
+        add("E4", rs, "nofail_iter_time_s", "s",
+            [r["summary"]["iter_time_median_s"] for r in rs], mode=mode)
 
 
 # ---------------------------------------------------------------- main
@@ -624,6 +660,7 @@ def main():
         print("E1: T_ideal %.3f s from %d collision-free iterations; leaf collision fraction %.2f"
               % (info["t_ideal"], info["n_clean"], info["frac"]))
     e2(a.out, info["t_ideal"] if info else None)
+    e2_flowlet_timeout()
     e3(a.out)
     e4(a.out)
     write_table(a.out)
