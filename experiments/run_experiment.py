@@ -65,21 +65,92 @@ def set_link_failed(net, topo, a, b, failed, method="netem"):
             net.get(sw).cmd("tc qdisc del dev %s root" % intf)
 
 
-def schedule_failure(net, topo, failure, t0):
+def schedule_failure(net, topo, failure, t0, events):
     """failure = {"link": ["leaf1", "spine1"], "at_s": 3.0, "restore_at_s": null,
-                  "method": "netem"}"""
+                  "method": "netem"}
+
+    Appends {"event": "down"|"up", "link": "a-b", "time": <epoch s>, "t_rel_s": ...}
+    to ``events`` right after the change is applied (same clock as failover.csv).
+    """
     a, b = failure["link"]
     method = failure.get("method", "netem")
 
+    def apply(event, failed):
+        set_link_failed(net, topo, a, b, failed, method)
+        now = time.time()
+        events.append({"event": event, "link": "%s-%s" % (a, b), "method": method,
+                       "time": now, "t_rel_s": round(now - t0, 6)})
+        print("[failure] %s-%s %s (%s) at t=%.2fs" % (a, b, event, method, now - t0))
+
     def run():
         time.sleep(max(0.0, t0 + failure["at_s"] - time.time()))
-        print("[failure] %s-%s down (%s) at t=%.2fs" % (a, b, method, time.time() - t0))
-        set_link_failed(net, topo, a, b, True, method)
+        apply("down", True)
         if failure.get("restore_at_s") is not None:
             time.sleep(max(0.0, t0 + failure["restore_at_s"] - time.time()))
-            print("[failure] %s-%s up at t=%.2fs" % (a, b, time.time() - t0))
-            set_link_failed(net, topo, a, b, False, method)
-    threading.Thread(target=run, daemon=True).start()
+            apply("up", False)
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    return th
+
+
+def tcp_retrans(net, hosts):
+    """{host: Tcp RetransSegs} from each host's own network namespace."""
+    out = {}
+    for h in hosts:
+        lines = [l.split() for l in net.get(h).cmd("cat /proc/net/snmp").splitlines()
+                 if l.startswith("Tcp:")]
+        if len(lines) >= 2 and "RetransSegs" in lines[0]:
+            out[h] = int(lines[1][lines[0].index("RetransSegs")])
+    return out
+
+
+def start_udp_seq(net, topo, udp, t0, out_dir, seed=None):
+    """Launch workload.udp_seq receivers now and senders at t0. -> (procs, sender thread).
+
+    ``sport_seed_offset`` (optional): sport += offset * (seed - 1), so repeated runs with
+    different seeds hash the UDP flows onto different ECMP paths.
+    """
+    procs = []
+    sport_off = int(udp.get("sport_seed_offset", 0)) * ((seed or 1) - 1)
+    dur = float(udp.get("duration_s", 10.0))
+    base_port = int(udp.get("port", 5002))
+    for i, fl in enumerate(udp["flows"]):
+        name = "%s-%s" % (fl["src"], fl["dst"])
+        port = base_port + i
+        path = os.path.join(out_dir, "udp_%s.jsonl" % name)
+        rcmd = [sys.executable, "-m", "workload.udp_seq", "recv", "--port", str(port),
+                "--duration-s", str(t0 - time.time() + dur + 2.0), "--flow", name, "-o", path]
+        procs.append((net.get(fl["dst"]).popen(rcmd, cwd=REPO), name, path))
+
+    def senders():
+        time.sleep(max(0.0, t0 - time.time()))
+        for i, fl in enumerate(udp["flows"]):
+            scmd = [sys.executable, "-m", "workload.udp_seq", "send",
+                    "--dst", topo.hosts[fl["dst"]]["ip"], "--port", str(base_port + i),
+                    "--pps", str(udp.get("pps", 500)), "--bytes", str(udp.get("bytes", 200)),
+                    "--duration-s", str(dur)]
+            if fl.get("sport"):
+                scmd += ["--sport", str(int(fl["sport"]) + sport_off)]
+            procs.append((net.get(fl["src"]).popen(scmd, cwd=REPO), None, None))
+    th = threading.Thread(target=senders, daemon=True)
+    th.start()
+    return procs, th
+
+
+def collect_udp_seq(procs, out_dir):
+    from workload.udp_seq import read_jsonl, stream_stats
+    stats, merged = {}, []
+    for proc, name, path in procs:
+        proc.communicate()
+        if name is None:
+            continue
+        recs = read_jsonl(path) if os.path.exists(path) else []
+        merged += recs
+        stats[name] = stream_stats(recs)
+    with open(os.path.join(out_dir, "udp_seq.jsonl"), "w") as f:
+        for r in sorted(merged, key=lambda r: (r["flow"], r["seq"])):
+            f.write(json.dumps(r) + "\n")
+    return stats
 
 
 def merge_results(out_dir, hosts):
@@ -122,6 +193,7 @@ def iteration_times(rows):
 def summarize(rows, flows, cfg):
     s = {"name": cfg["name"], "mode": cfg["mode"], "topology": cfg["topology"],
          "workload": cfg["workload"], "failure": cfg["failure"], "git_commit": git_commit(),
+         "seed": cfg["workload"].get("seed"),
          "flows_expected": len(flows), "flows_finished": len(rows)}
     if rows:
         fct = sorted(float(r["fct_s"]) for r in rows)
@@ -129,6 +201,7 @@ def summarize(rows, flows, cfg):
             min(float(r["start_time"]) for r in rows)
         s["fct_mean_s"] = sum(fct) / len(fct)
         s["fct_p50_s"] = fct[len(fct) // 2]
+        s["fct_p95_s"] = fct[min(len(fct) - 1, int(0.95 * len(fct)))]
         s["fct_p99_s"] = fct[min(len(fct) - 1, int(0.99 * len(fct)))]
         it = iteration_times(rows)
         s["iter_times_s"] = [round(it[k], 6) for k in sorted(it)]
@@ -175,14 +248,20 @@ def main():
             json.dump({"pattern": w["pattern"], "flows": flows}, f)
 
         t0 = time.time() + 2.0
+        retrans0 = tcp_retrans(net, topo.host_names())
+        udp_procs, udp_th = [], None
+        if cfg.get("udp_seq"):
+            udp_procs, udp_th = start_udp_seq(net, topo, cfg["udp_seq"], t0, out_dir,
+                                             cfg["workload"].get("seed"))
         procs = {}
         for h in topo.host_names():
             cmd = [sys.executable, "-m", "workload.agent", "--host", h, "--flows",
                    flows_path, "--t0", str(t0), "--timeout-s", str(cfg["timeout_s"]),
                    "--out", os.path.join(out_dir, "agent_%s.csv" % h)]
             procs[h] = net.get(h).popen(cmd, cwd=REPO)
+        failure_events, fail_th = [], None
         if cfg["failure"]:
-            schedule_failure(net, topo, cfg["failure"], t0)
+            fail_th = schedule_failure(net, topo, cfg["failure"], t0, failure_events)
         for h, proc in procs.items():
             out, err = proc.communicate()
             if proc.returncode != 0:
@@ -190,8 +269,25 @@ def main():
                                                   out.decode() if out else "",
                                                   err.decode() if err else ""))
 
+        udp_stats = None
+        if udp_th is not None:
+            udp_th.join()
+            udp_stats = collect_udp_seq(udp_procs, out_dir)
+        if fail_th is not None:          # restore 要在網路關掉之前發生，失敗時間才記得到
+            fail_th.join(timeout=max(0.0, t0 + float(cfg["failure"].get("restore_at_s") or 0)
+                                     - time.time() + 1.0))
+        retrans1 = tcp_retrans(net, topo.host_names())
+
         rows = merge_results(out_dir, topo.host_names())
         summary = summarize(rows, flows, cfg)
+        summary["t0"] = t0
+        summary["failure_events"] = failure_events
+        summary["tcp_retrans_segs"] = sum(retrans1.get(h, 0) - retrans0.get(h, 0)
+                                          for h in retrans1)
+        if udp_stats is not None:
+            summary["udp_seq"] = udp_stats
+            ints = [st["interruption_s"] for st in udp_stats.values()]
+            summary["udp_interruption_max_s"] = max(ints) if ints else None
         with open(os.path.join(out_dir, "summary.json"), "w") as f:
             json.dump(summary, f, indent=2)
         print(json.dumps(summary, indent=2))
