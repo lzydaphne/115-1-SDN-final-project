@@ -44,7 +44,10 @@ def parse_args():
     p.add_argument("--monitor-interval-s", type=float, default=0.5)
     p.add_argument("--out-dir", default=os.path.join(REPO, "logs"),
                    help="where port_stats.csv / lb_events.csv / failover.csv are written")
-    p.add_argument("--no-failover", action="store_true")
+    p.add_argument("--no-failover", action="store_true",
+                   help="disable control-plane failover (CA then relies on data-plane failover only)")
+    p.add_argument("--no-cost-shift", action="store_true",
+                   help="do not write port_cost_shift (CA sees utilisation only, not link capacity)")
     p.add_argument("--failover-interval-ms", type=float, default=50.0,
                    help="failover detector polling interval in ms (default: 50)")
     p.add_argument("--failover-detector", choices=["counter", "probe", "event"],
@@ -72,7 +75,7 @@ def main():
         clients[sw] = SwitchClient(sw, i["grpc_port"], i["device_id"], i["thrift_port"],
                                    p4info, log_dir=a.out_dir)
         clients[sw].install_pipeline(a.p4info, a.bmv2_json)
-    routing.install_all(clients, topo, a.mode)
+    routing.install_all(clients, topo, a.mode, cost_shift=not a.no_cost_shift)
 
     threads = []
     probe_ms = a.probe_interval_ms if a.probe_interval_ms is not None else \
