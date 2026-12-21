@@ -19,8 +19,8 @@
  *     FLOWLET (1) 新 flowlet 重新 hash（不看壅塞），用來把「flowlet 的效果」和「壅塞感知的效果」分開
  *     CA      (2) 新 flowlet 走 probe 回報最不壅塞的 uplink；路徑 probe 過期就不用（data-plane failover）
  *
- * 標示 TODO(P4) 的地方是 data-plane 負責人要完成的部分。
- * 沒完成前，FLOWLET / CA 模式會自動 fallback 成 ECMP，整個系統仍可跑。
+ * CA 模式用 HULA-lite（每條 uplink 一個成本，不維護 best_hop）；
+ * best_hop / best_util / best_ts 保留給 monitor，目前不寫入。
  */
 #include <core.p4>
 #include <v1model.p4>
@@ -85,15 +85,55 @@ control DreUpdate(in bit<32> port, in bit<32> add, in bit<48> now, out bit<32> u
 
 
 /*************************************************************************
- *  Uplink selection for FLOWLET / CA mode  —  TODO(P4)
+ *  CA 模式：評估一條 uplink（P4 沒有迴圈，MyIngress 對 uplink 0..3 各 apply 一次）
+ *
+ *  alive = 這條路徑在 PATH_TIMEOUT_US 內收過 probe（從沒收過的 index 代表這條 uplink 不存在）
+ *  eff   = max(probe 帶回的路徑成本, 本地 uplink 現在的 DRE << cost_shift)
+ *          本地那段每個封包都會更新，比 probe 新，所以同一台 leaf 上幾乎同時開始的
+ *          兩個 flowlet 也會分到不同 uplink（project-plan.md 3.3 的同步起跑問題）。
+ *************************************************************************/
+control EvalUplink(in bit<8> dst_leaf, in bit<9> first_uplink_port, in bit<32> u,
+                   in bit<48> now, out bit<1> alive, out bit<32> eff) {
+    bit<48> ts;
+    bit<48> last;
+    bit<8>  shift;
+    bit<32> local;
+
+    apply {
+        bit<32> idx = (bit<32>)dst_leaf * MAX_SPINES + u;
+        bit<32> port = (bit<32>)first_uplink_port + u;
+        path_ts.read(ts, idx);
+        path_util.read(eff, idx);
+        alive = 0;
+        if (ts != 0 && now - ts <= PATH_TIMEOUT_US) { alive = 1; }
+
+        port_util.read(local, port);
+        port_util_ts.read(last, port);
+        DRE_DECAY(local, last, now)
+        port_cost_shift.read(shift, port);
+        if (shift > 8) { shift = 8; }
+        local = local << shift;
+        if (local > eff) { eff = local; }
+    }
+}
+
+
+/*************************************************************************
+ *  Uplink selection for FLOWLET / CA mode
  *
  *  呼叫前 MyIngress 已經算好 meta.ecmp_bucket（5-tuple hash）和 meta.dst_leaf。
- *  這個 control 的輸出（三種情況擇一）：
+ *  輸出（三種情況擇一）：
  *    a. 同一個 flowlet：egress_spec = 舊 port，path_chosen = 1
  *    b. 新 flowlet、自己選好：egress_spec = 新 port，path_chosen = 1，new_flowlet = 1
  *    c. 新 flowlet、交給 ECMP 表：改寫 meta.ecmp_bucket（FLOWLET 模式）或不動，
  *       path_chosen = 0，new_flowlet = 1
  *  new_flowlet = 1 時，MyIngress 在 port 決定之後會把它寫回 flowlet_port。
+ *
+ *  CA 模式（T26 + T27）：
+ *    - 選 alive 且 eff 最小的 uplink；eff 相同時用 (u + ecmp_bucket) 決定，
+ *      不同 flow 的平手會分散到不同 uplink，而不是全部擠到 uplink 0。
+ *    - 同一個 flowlet 但釘住的 uplink 已經 stale（probe 過期）：立刻重選（EV_FAILOVER_REPIN）。
+ *    - 沒有任何 alive 的 uplink：退回 ECMP 表（EV_ALL_STALE），controller 的 failover 仍然有效。
  *************************************************************************/
 control UplinkSelect(inout headers hdr,
                      inout metadata meta,
@@ -101,43 +141,12 @@ control UplinkSelect(inout headers hdr,
     bit<48> last_ts;
     bit<9>  last_port;
 
+    EvalUplink() eval0;
+    EvalUplink() eval1;
+    EvalUplink() eval2;
+    EvalUplink() eval3;
+
     apply {
-        /*
-         * TODO(P4) 建議流程（pseudo-code；設計理由見 docs/plans/project-plan.md 第 4.2–4.4 節）：
-         *
-         *   now = standard_metadata.ingress_global_timestamp
-         *   meta.flowlet_idx = hash(5-tuple) % FLOWLET_TABLE_SIZE
-         *   last_ts, last_port = flowlet_ts[idx], flowlet_port[idx]
-         *   flowlet_ts[idx] = now
-         *   new = (now - last_ts > FLOWLET_TIMEOUT_US) || last_port == 0
-         *
-         *   // L4 failover：flowlet 還沒結束，但它釘住的路徑 probe 已過期 -> 立刻重選
-         *   if (!new && lb_mode == CA && path_ts[dst_leaf][last_port 的 uplink index] 過期):
-         *       new = true; lb_event_counter.count(EV_FAILOVER_REPIN)
-         *
-         *   if (!new): egress_spec = last_port; path_chosen = 1; return          // (a)
-         *   new_flowlet = 1; lb_event_counter.count(EV_NEW_FLOWLET)
-         *
-         *   if (lb_mode == FLOWLET):                                            // (c)
-         *       ecmp_bucket = hash(5-tuple, now) % ECMP_BUCKETS   // 每個 flowlet 擲一次骰子
-         *       return                                            // 交給 ecmp_bucket_to_port，仍尊重 controller 的 failover
-         *
-         *   // lb_mode == CA：兩種做法擇一（或比較）
-         *   //  (1) HULA 原版：讀 best_hop[dst_leaf] / best_ts（由 ProbeUpdate 維護）
-         *   //  (2) William 的 HULA-lite：對每條 uplink u（P4 沒有迴圈，要展開）
-         *   //        alive[u] = path_ts[i] != 0 && now - path_ts[i] <= PATH_TIMEOUT_US
-         *   //        eff[u]   = max(path_util[i], 本地 uplink 的 port_util)   // 本地那段不在 probe 裡
-         *   //      選 alive 且 eff 最小的；平手時比原始 DRE 值，再平手用 ecmp_bucket
-         *   //      （平手處理是為了「同步起跑時所有 link 都是空的」，見 project-plan.md 3.3、R4）
-         *   if (沒有任何 alive 的路徑):
-         *       lb_event_counter.count(EV_ALL_STALE); return                     // (c) 退回 ECMP，不丟封包
-         *   egress_spec = 選到的 port; path_chosen = 1                           // (b)
-         *
-         * 注意：
-         *   - register 讀寫：.read(out, index) / .write(index, value)
-         *   - simple_switch 會忽略 @atomic，跨 register 的讀改寫不是 atomic（見 project-plan.md V5）
-         *   - 同一張 table 一次 pipeline 只能 apply 一次（V7），所以「每條 uplink 查一次」要用 register
-         */
         bit<48> now = standard_metadata.ingress_global_timestamp;
 
         hash(meta.flowlet_idx, HashAlgorithm.crc16, (bit<16>)0,
@@ -148,22 +157,81 @@ control UplinkSelect(inout headers hdr,
         flowlet_port.read(last_port, meta.flowlet_idx);
         flowlet_ts.write(meta.flowlet_idx, now);
 
-        if (last_port != 0 && now - last_ts <= FLOWLET_TIMEOUT_US) {
-            // same flowlet
-            standard_metadata.egress_spec = last_port;
-            meta.path_chosen = 1;
-        } else {
-            // new flowlet, or empty entry (port 0)
-            meta.new_flowlet = 1;
-            lb_event_counter.count(EV_NEW_FLOWLET);
-            if (meta.lb_mode == LB_MODE_FLOWLET) {
-                // rehash per flowlet
+        bit<1> is_new = 1;
+        if (last_port != 0 && now - last_ts <= FLOWLET_TIMEOUT_US) { is_new = 0; }
+
+        if (meta.lb_mode != LB_MODE_CA) {
+            if (is_new == 0) {
+                standard_metadata.egress_spec = last_port;          // (a)
+                meta.path_chosen = 1;
+            } else {
+                meta.new_flowlet = 1;
+                lb_event_counter.count(EV_NEW_FLOWLET);
+                // FLOWLET：每個 flowlet 重新 hash，交給 ecmp_bucket_to_port   // (c)
                 hash(meta.ecmp_bucket, HashAlgorithm.crc32, (bit<16>)0,
                      { hdr.ipv4.srcAddr, hdr.ipv4.dstAddr, hdr.ipv4.protocol,
                        meta.l4_sport, meta.l4_dport, now },
                      (bit<32>)ECMP_BUCKETS);
             }
-            // CA: ECMP fallback until T26
+        } else {
+            bit<1>  a0; bit<1>  a1; bit<1>  a2; bit<1>  a3;
+            bit<32> e0; bit<32> e1; bit<32> e2; bit<32> e3;
+            eval0.apply(meta.dst_leaf, meta.first_uplink_port, 0, now, a0, e0);
+            eval1.apply(meta.dst_leaf, meta.first_uplink_port, 1, now, a1, e1);
+            eval2.apply(meta.dst_leaf, meta.first_uplink_port, 2, now, a2, e2);
+            eval3.apply(meta.dst_leaf, meta.first_uplink_port, 3, now, a3, e3);
+
+            if (is_new == 0) {
+                // T27：釘住的 uplink 還活著就照舊，否則立刻重選
+                bit<9> u_pin = last_port - meta.first_uplink_port;
+                bit<1> pin_alive = 0;
+                if (u_pin == 0) { pin_alive = a0; }
+                else if (u_pin == 1) { pin_alive = a1; }
+                else if (u_pin == 2) { pin_alive = a2; }
+                else if (u_pin == 3) { pin_alive = a3; }
+                if (pin_alive == 1) {
+                    standard_metadata.egress_spec = last_port;      // (a)
+                    meta.path_chosen = 1;
+                } else {
+                    is_new = 1;
+                    lb_event_counter.count(EV_FAILOVER_REPIN);
+                }
+            }
+
+            if (is_new == 1) {
+                meta.new_flowlet = 1;
+                lb_event_counter.count(EV_NEW_FLOWLET);
+
+                // key = eff * 4 + ((u + bucket) & 3)：eff 優先，平手時依 flow 的 hash 輪流
+                bit<2>  r = (bit<2>)meta.ecmp_bucket;
+                bit<40> best_key = 0xFFFFFFFFFF;
+                bit<9>  best_u = 0;
+                bit<1>  found = 0;
+                bit<40> k;
+                if (a0 == 1) {
+                    k = ((bit<40>)e0 << 2) | (bit<40>)(r + 0);
+                    if (k < best_key) { best_key = k; best_u = 0; found = 1; }
+                }
+                if (a1 == 1) {
+                    k = ((bit<40>)e1 << 2) | (bit<40>)(r + 1);
+                    if (k < best_key) { best_key = k; best_u = 1; found = 1; }
+                }
+                if (a2 == 1) {
+                    k = ((bit<40>)e2 << 2) | (bit<40>)(r + 2);
+                    if (k < best_key) { best_key = k; best_u = 2; found = 1; }
+                }
+                if (a3 == 1) {
+                    k = ((bit<40>)e3 << 2) | (bit<40>)(r + 3);
+                    if (k < best_key) { best_key = k; best_u = 3; found = 1; }
+                }
+
+                if (found == 1) {
+                    standard_metadata.egress_spec = meta.first_uplink_port + best_u;  // (b)
+                    meta.path_chosen = 1;
+                } else {
+                    lb_event_counter.count(EV_ALL_STALE);           // (c) 退回 ECMP 表
+                }
+            }
         }
     }
 }
@@ -185,18 +253,6 @@ control ProbeUpdate(inout headers hdr,
         path_ts.write(idx, now);
         lb_event_counter.count(EV_PROBE_RX);
 
-        /*
-         * 2) TODO(P4) 如果 UplinkSelect 採用 HULA 原版做法 (1)，在這裡更新
-         *    best_hop / best_util / best_ts（HULA 規則）；採用做法 (2) 的話不需要：
-         *
-         *   d = hdr.probe.src_leaf
-         *   if (hdr.probe.path_util < best_util[d]              // 找到更好的路
-         *       || standard_metadata.ingress_port == best_hop[d] // 目前最佳路徑的新數值（可能變差）
-         *       || now - best_ts[d] > PATH_TIMEOUT_US):          // 最佳路徑太久沒 probe（失效）
-         *       best_hop[d]  = standard_metadata.ingress_port
-         *       best_util[d] = hdr.probe.path_util
-         *       best_ts[d]   = now
-         */
     }
 }
 
@@ -345,7 +401,7 @@ control MyIngress(inout headers hdr,
             // skips dropped packets (egress_spec 511)
             if ((bit<32>)standard_metadata.egress_spec < MAX_PORTS) {
                 dre_data.apply((bit<32>)standard_metadata.egress_spec,
-                               standard_metadata.packet_length,
+                               DRE_PKT_COST,
                                standard_metadata.ingress_global_timestamp, dre_out);
             }
         } else {
