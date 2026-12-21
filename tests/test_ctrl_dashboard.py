@@ -328,6 +328,23 @@ def test_dashboard_no_control_flag(tmp_path, topo):
     dash.poll()
     snap = dash.snapshot()
     assert "--no-control" in snap["control"]["hint"]
+
+
+def test_render_text_shows_dre_bytes_unit(tmp_path, topo):
+    make_run_dir(tmp_path)
+    write(
+        tmp_path / "register_stats.csv",
+        "time_s,switch,register,index,key,value\n"
+        "1.0,leaf1,port_util,3,port=3,98292\n"
+        "1.0,leaf1,path_util,17,\"dst=leaf2,uplink=4\",156180\n",
+        "w",
+    )
+    dash = D.Dashboard(str(tmp_path), topo=topo, control=None)
+    dash.poll()
+    text = D.render_text(dash.snapshot())
+    assert "DRE bytes" in text
+    assert "port_util p3=98292" in text
+    assert "path_util leaf2/spine2=156180" in text
     with pytest.raises(PermissionError):
         dash.set_mode("ca")
     with pytest.raises(ValueError):
@@ -387,6 +404,9 @@ def test_http_index_and_state(http_dash):
         html = r.read().decode()
         assert r.headers["Content-Type"].startswith("text/html")
     assert "/api/state" in html and "/api/mode" in html
+    assert "port_util (DRE bytes)" in html
+    assert "DRE cost bytes" in html
+    assert "queue depth" not in html
     with urllib.request.urlopen(base + "/api/state", timeout=5) as r:
         snap = json.loads(r.read())
     assert snap["control"]["available"] and snap["control"]["mode"] == "ecmp"

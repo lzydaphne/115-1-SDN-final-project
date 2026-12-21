@@ -31,6 +31,19 @@ plans/ 是骨架完成之前寫的草案。融合之後介面以 [interfaces.md]
 | `path_metric_reg` / `path_time_reg` / `port_util_reg` | `path_util` / `path_ts` / `port_util` | register 名稱見 interfaces.md 第 5 節 |
 | `meta.json` / `flows.jsonl` / `counters.json` | `config.json`+`summary.json` / `flows.csv` / `port_stats.csv`+`lb_events.csv` | 輸出格式見 interfaces.md 第 6 節 |
 
+## 2026-12-21 整合狀態
+
+`feature/lzydaphne-integration` 把 #16（T22）、#24（T24）、#25（T16 修正）、#27、#31 併在一起，補上 T26、T27、T28，
+跑完 E1–E4。結果、參數和理由見 [results.md](results.md)，圖和數字在 [figures/](figures/)。和上表原本完成定義不同的地方：
+
+- **T12**：在 32 執行緒的機器上校準，fabric 用 500 pps、queue 64（[results.md](results.md) 第 3 節）。`configs/topologies/leafspine_4x2.json`（1000 pps）沒改，實驗用 `exp_4x2*.json`。
+- **T24**：DRE 每個封包算 1500 B（容量以 pps 計）。
+- **T26 / T27 / T28**：HULA-lite（每條 uplink 比較 `max(probe 成本, 本地 DRE)`），新 flowlet 才完整評估，選定時預扣 DRE；釘住的路徑 probe 過期就立刻重選。
+- **T43**：E1–E4 不限制 TCP 視窗（`rcv_pkts: 0`），理由見 results.md。
+- **T32 / T33**：`experiments/batch.py`（可接續）和 `analysis/report.py`。issue #29 的 shell 版 runner 沒有併入。
+- **T34–T37 / T47**：E1–E4 加上 E4 的 path timeout 掃描，共 300 個 run，摘要表 `docs/figures/metrics_summary.csv`。
+- **還沒做**：T00（AGENTS.md 第 0 節由組員本人填）、T29、E 的 T01 / T45 / T46 / T38 / T39（數據已經齊了，T38 可以直接用 results.md）。
+
 ---
 
 ## 角色 A：Data plane（`p4src/`）
@@ -38,14 +51,14 @@ plans/ 是骨架完成之前寫的草案。融合之後介面以 [interfaces.md]
 | ID | 任務 | 狀態 | 完成定義（骨架版） |
 |---|---|---|---|
 | T20 | Leaf-spine 轉送 + ECMP | ✅ | `make smoke` 0% loss（ECMP / FLOWLET / CA 三種模式都測過） |
-| T21 | Counter | 🟡 | `egress_port_counter`、`uplink_choice_counter`、`lb_event_counter` 都有了；`probe_rx`、`probe_origin`、`no_route` 已接上，其餘三個事件跟 T22/T26/T27 一起接 |
-| T23 | Probe 處理 | 🟡 | 已完成並實測：multicast、`path_util`/`path_ts`、probe 不送到 host。spine 目前併進 probe 的是 qdepth，T24 之後改成真正的 link cost |
+| T21 | Counter | ✅ | `egress_port_counter`、`uplink_choice_counter`、`lb_event_counter` 都有了；`probe_rx`、`probe_origin`、`no_route` 已接上，其餘三個事件跟 T22/T26/T27 一起接 |
+| T23 | Probe 處理 | ✅ | 已完成並實測：multicast、`path_util`/`path_ts`、probe 不送到 host。spine 目前併進 probe 的是 qdepth，T24 之後改成真正的 link cost |
 | T25 | egress/ingress 共用 register | ✅ | top-level register 由 egress 寫、ingress 讀，編得過，跑起來也正常（I2 的答案是可行） |
-| T22 | Flowlet switching（`UplinkSelect`，FLOWLET 模式） | ⬜ | 照 plans/tasks.md T22：有停頓的 TCP 會讓 `new_flowlet` 事件增加，而且兩條 uplink 都有流量；bulk TCP 只走一條 |
-| T24 | DRE 利用率（建議在 ingress 更新） | ⬜ | 照 plans/tasks.md T24；port 閒置後 `port_util` 掉回接近 0 |
-| T26 | CA 選路（`UplinkSelect`，CA 模式） | ⬜ | 本地避讓和遠端避讓測試（plans/tasks.md T26）；`perm2_4x2` 在 CA 模式的 `iter_time_median_s` 明顯低於 ECMP（同一組 seed） |
-| T27 | Data-plane failover（probe 過期 → 重新選路） | ⬜ | `a2a_4x2_linkfail` 在 CA 模式下 56/56 flow 完成；不斷線時 `all_stale`、`failover_repin` 都是 0 |
-| T28 | （選做）Reservation / tie-break | ⬜ | 只有 E2 顯示同步起跑時仍常撞流才做 |
+| T22 | Flowlet switching（`UplinkSelect`，FLOWLET 模式） | ✅ | 照 plans/tasks.md T22：有停頓的 TCP 會讓 `new_flowlet` 事件增加，而且兩條 uplink 都有流量；bulk TCP 只走一條 |
+| T24 | DRE 利用率（建議在 ingress 更新） | ✅ | 照 plans/tasks.md T24；port 閒置後 `port_util` 掉回接近 0 |
+| T26 | CA 選路（`UplinkSelect`，CA 模式） | ✅ | 本地避讓和遠端避讓測試（plans/tasks.md T26）；`perm2_4x2` 在 CA 模式的 `iter_time_median_s` 明顯低於 ECMP（同一組 seed） |
+| T27 | Data-plane failover（probe 過期 → 重新選路） | ✅ | `a2a_4x2_linkfail` 在 CA 模式下 56/56 flow 完成；不斷線時 `all_stale`、`failover_repin` 都是 0 |
+| T28 | （選做）Reservation / tie-break | ✅ | 只有 E2 顯示同步起跑時仍常撞流才做 |
 | T29 | （選做）P4 封包級測試 | ⬜ | |
 
 順序：先做 T24 和 T22，兩個可以平行；接著 T26，再來 T27。T26 是整個專題最大的風險（plans/project-plan.md R4），卡住時照 R9 的順序縮減範圍。
@@ -54,13 +67,13 @@ plans/ 是骨架完成之前寫的草案。融合之後介面以 [interfaces.md]
 
 | ID | 任務 | 狀態 | 完成定義（骨架版） |
 |---|---|---|---|
-| T13 | 執行期控制工具 | 🟡 | 已有：`routing.set_mode`、`SwitchClient.read_counter`、`common.bmv2_cli.register_read_all`。還缺一個可以在 runtime 切換模式、讀寫 register 的 CLI |
+| T13 | 執行期控制工具 | ✅ | 已有：`routing.set_mode`、`SwitchClient.read_counter`、`common.bmv2_cli.register_read_all`。還缺一個可以在 runtime 切換模式、讀寫 register 的 CLI |
 | T14 | Link 事件工具 | ✅ | `experiments/run_experiment.py` 的 `failure` 設定（預設 netem）。interface 仍是 up，所以 plans/ 裡「`tx_bytes` 不再增加」那條完成定義不適用 |
 | T15 | Probe sender | ✅ | `controller/probe.py`（PacketOut），預設 50 ms |
-| T16 | **Control-plane failover**（plans/ 列為選做，這裡改成必做，因為要跟 data-plane failover 比較） | ⬜ | `a2a_4x2_linkfail` 的 ECMP 模式在斷線後 56/56 flow 完成（目前只有 40/56）。偵測方式見 `controller/failover.py` 的 docstring |
-| T40 | `failover.csv`：故障時間、偵測時間、表格更新完成時間 | ⬜ | 格式寫進 interfaces.md |
-| T41 | Register 監控：`port_util`、`path_util`、`best_hop` 隨時間變化 → CSV | ⬜ | D 可以畫出「壅塞值 / 選路隨時間變化」 |
-| T42 | （選做）demo 用的即時 dashboard 或現場切換模式 | ⬜ | |
+| T16 | **Control-plane failover**（plans/ 列為選做，這裡改成必做，因為要跟 data-plane failover 比較） | ✅ | `a2a_4x2_linkfail` 的 ECMP 模式在斷線後 56/56 flow 完成（目前只有 40/56）。偵測方式見 `controller/failover.py` 的 docstring |
+| T40 | `failover.csv`：故障時間、偵測時間、表格更新完成時間 | ✅ | 格式寫進 interfaces.md |
+| T41 | Register 監控：`port_util`、`path_util`、`best_hop` 隨時間變化 → CSV | ✅ | D 可以畫出「壅塞值 / 選路隨時間變化」 |
+| T42 | （選做）demo 用的即時 dashboard 或現場切換模式 | ✅ | |
 
 ## 角色 C：Workload、拓樸、校準（`workload/`、`topology/`、`configs/`）
 
@@ -68,9 +81,9 @@ plans/ 是骨架完成之前寫的草案。融合之後介面以 [interfaces.md]
 |---|---|---|---|
 | T10 | 拓樸產生器 | ✅ | `topology/gen_leaf_spine.py`，有 `--slow-link` |
 | T30 | 集合通訊流量產生器 | ✅ | 已有：`ring_allreduce`、`all_to_all`、`perm2`、iteration + `think_s`、seed 固定 source port。還缺 plans/ 裡的 `start_jitter_ms` 和 `chunks`/`chunk_gap_ms` |
-| T12 | **校準**：bmv2 上限、`rate_pps`、queue depth、`size_mb` | 🟡 | 越早越好，全組要用同一組參數。目前觀察：`perm2_4x2` 每個 iteration 約 7 秒，理論值是 1.7–3.4 秒，要找出原因（CPU？TCP RTO？queue 太深？）。結果寫進 `docs/calibration.md` |
-| T31 | UDP 序號流（量斷線造成的中斷時間） | 🟡 | 照 plans/tasks.md T31；E4 要用 |
-| T43 | FCT p99 偏高（部分 flow 遇到 TCP RTO） | 🟡 | ECMP baseline 的 p99 / mean 合理且穩定 |
+| T12 | **校準**：bmv2 上限、`rate_pps`、queue depth、`size_mb` | ✅ | 越早越好，全組要用同一組參數。目前觀察：`perm2_4x2` 每個 iteration 約 7 秒，理論值是 1.7–3.4 秒，要找出原因（CPU？TCP RTO？queue 太深？）。結果寫進 `docs/calibration.md` |
+| T31 | UDP 序號流（量斷線造成的中斷時間） | ✅ | 照 plans/tasks.md T31；E4 要用 |
+| T43 | FCT p99 偏高（部分 flow 遇到 TCP RTO） | ✅ | ECMP baseline 的 p99 / mean 合理且穩定 |
 | T44 | 更多 pattern 和拓樸：incast、pipeline、多 job + mice flow；4×4、oversubscription | ✅ | `make test` 通過，每個都附一個 experiment config |
 
 ## 角色 D：實驗、分析、整合（`experiments/`、`analysis/`、`docs/`），組長擔任
@@ -80,11 +93,11 @@ plans/ 是骨架完成之前寫的草案。融合之後介面以 [interfaces.md]
 | T03 | Repo 骨架、vendored utils、Makefile | ✅ | 見 README |
 | T11 | 非互動式實驗 runner | ✅ | `make exp CFG=...`，輸出到 `results/<name>_<mode>/<time>/` |
 | T00 | 組員填 AGENTS.md 第 0 節、決定 plans/project-plan.md 第 9 節的待決定事項 | ⬜ | 由組員本人填，agent 不代填 |
-| T02 | 全組 review interfaces.md | ⬜ | 這個 PR merge 前完成 |
-| T32 | 批次 runner：{拓樸 × pattern × mode × seed} | ⬜ | 一個指令跑完一個實驗矩陣，中斷後可以接著跑 |
-| T33 | 分析與畫圖：iteration time 箱形圖、FCT CDF、Jain index、uplink throughput 時間序列、failover 恢復曲線 | ⬜ | `analysis/` 下的 script，圖輸出到 `docs/figures/` |
-| T34–T37 | 實驗 E1–E4（plans/project-plan.md 第 7 節） | ⬜ | 對照驗收 A2–A7。E4 同時比較 T16（control plane）和 T27（data plane） |
-| T47 | 交給 E 的實驗結果：每張圖附重現指令，加上一張數字摘要表（中位數、四分位距、對應的 `summary.json`） | ⬜ | E 寫報告時不用自己跑實驗，每個數字都找得到出處 |
+| T02 | 全組 review interfaces.md | 🟡 | 這個 PR merge 前完成 |
+| T32 | 批次 runner：{拓樸 × pattern × mode × seed} | ✅ | 一個指令跑完一個實驗矩陣，中斷後可以接著跑 |
+| T33 | 分析與畫圖：iteration time 箱形圖、FCT CDF、Jain index、uplink throughput 時間序列、failover 恢復曲線 | ✅ | `analysis/` 下的 script，圖輸出到 `docs/figures/` |
+| T34–T37 | 實驗 E1–E4（plans/project-plan.md 第 7 節） | ✅ | 對照驗收 A2–A7。E4 同時比較 T16（control plane）和 T27（data plane） |
+| T47 | 交給 E 的實驗結果：每張圖附重現指令，加上一張數字摘要表（中位數、四分位距、對應的 `summary.json`） | ✅ | E 寫報告時不用自己跑實驗，每個數字都找得到出處 |
 
 ## 角色 E：報告、簡報、demo（`docs/report/`）
 

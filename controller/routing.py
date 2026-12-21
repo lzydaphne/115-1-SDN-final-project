@@ -160,7 +160,7 @@ def set_mode(clients, topo: Topology, mode: str):
         set_switch_cfg(client, topo, sw, mode)
 
 
-def install_all(clients, topo: Topology, mode: str):
+def install_all(clients, topo: Topology, mode: str, cost_shift: bool = True):
     for sw, client in clients.items():
         set_switch_cfg(client, topo, sw, mode)
         if topo.switches[sw]["role"] == "leaf":
@@ -168,5 +168,6 @@ def install_all(clients, topo: Topology, mode: str):
         else:
             install_spine(client, topo, sw)
     apply_queue_rates(clients, topo)
-    apply_port_cost_shifts(clients, topo)
+    if cost_shift:      # False = CA 不知道各 link 容量（E3 的「只看利用率」組）
+        apply_port_cost_shifts(clients, topo)
 
