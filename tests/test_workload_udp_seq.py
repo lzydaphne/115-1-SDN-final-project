@@ -11,8 +11,8 @@ sys.path.insert(0, REPO)
 
 from workload.collectives import PATTERNS, build_flows  # noqa: E402
 from workload.udp_seq import (  # noqa: E402
-    pack_packet, read_jsonl, recv_stream, send_stream, stream_stats, unpack_packet,
-    write_jsonl,
+    JSONL_FIELDS, pack_packet, read_jsonl, recv_stream, send_stream, stream_stats,
+    unpack_packet, write_jsonl,
 )
 from common.topo import Topology  # noqa: E402
 
@@ -62,7 +62,9 @@ def test_jsonl_roundtrip(tmp_path):
     path = str(tmp_path / "udp_seq.jsonl")
     records = [{"flow": "h11-h21", "seq": 1, "send_time": 1.0, "recv_time": 1.01}]
     write_jsonl(records, path)
-    assert read_jsonl(path) == records
+    loaded = read_jsonl(path)
+    assert loaded == records
+    assert tuple(loaded[0]) == JSONL_FIELDS
 
 
 def _free_udp_port():
@@ -92,6 +94,7 @@ def test_loopback_stream_has_no_holes():
     assert stats["packets"] == 200
     assert stats["missing"] == 0
     assert [r["seq"] for r in records] == list(range(200))
+    assert all(tuple(r) == JSONL_FIELDS for r in records)
 
 
 def test_single_pattern_and_e4_config():
@@ -106,6 +109,9 @@ def test_single_pattern_and_e4_config():
         cfg = json.load(fh)
     assert cfg["workload"]["pattern"] == "single"
     assert cfg["workload"]["chunks"] == 4
-    assert len(cfg["udp_seq"]["flows"]) == 8
-    assert cfg["udp_seq"]["pps"] == 500 and cfg["udp_seq"]["bytes"] == 200
+    udp = cfg["udp_seq"]
+    assert len(udp["flows"]) == 8
+    assert udp["pps"] == 500 and udp["bytes"] == 200
+    assert udp["duration_s"] == 20 and udp["port"] == 5002
+    assert all(set(flow) == {"src", "dst", "sport"} for flow in udp["flows"])
     assert cfg["failure"]["at_s"] == 5.0 and cfg["failure"]["restore_at_s"] == 15.0
