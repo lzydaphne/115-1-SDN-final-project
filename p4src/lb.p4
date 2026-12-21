@@ -76,6 +76,9 @@ counter(NUM_EVENTS, CounterType.packets) lb_event_counter;
 control UplinkSelect(inout headers hdr,
                      inout metadata meta,
                      inout standard_metadata_t standard_metadata) {
+    bit<48> last_ts;
+    bit<9>  last_port;
+
     apply {
         /*
          * TODO(P4) 建議流程（pseudo-code；設計理由見 docs/plans/project-plan.md 第 4.2–4.4 節）：
@@ -113,6 +116,33 @@ control UplinkSelect(inout headers hdr,
          *   - simple_switch 會忽略 @atomic，跨 register 的讀改寫不是 atomic（見 project-plan.md V5）
          *   - 同一張 table 一次 pipeline 只能 apply 一次（V7），所以「每條 uplink 查一次」要用 register
          */
+        bit<48> now = standard_metadata.ingress_global_timestamp;
+
+        hash(meta.flowlet_idx, HashAlgorithm.crc16, (bit<16>)0,
+             { hdr.ipv4.srcAddr, hdr.ipv4.dstAddr, hdr.ipv4.protocol,
+               meta.l4_sport, meta.l4_dport },
+             (bit<32>)FLOWLET_TABLE_SIZE);
+        flowlet_ts.read(last_ts, meta.flowlet_idx);
+        flowlet_port.read(last_port, meta.flowlet_idx);
+        flowlet_ts.write(meta.flowlet_idx, now);
+
+        if (last_port != 0 && now - last_ts <= FLOWLET_TIMEOUT_US) {
+            // same flowlet
+            standard_metadata.egress_spec = last_port;
+            meta.path_chosen = 1;
+        } else {
+            // new flowlet, or empty entry (port 0)
+            meta.new_flowlet = 1;
+            lb_event_counter.count(EV_NEW_FLOWLET);
+            if (meta.lb_mode == LB_MODE_FLOWLET) {
+                // rehash per flowlet
+                hash(meta.ecmp_bucket, HashAlgorithm.crc32, (bit<16>)0,
+                     { hdr.ipv4.srcAddr, hdr.ipv4.dstAddr, hdr.ipv4.protocol,
+                       meta.l4_sport, meta.l4_dport, now },
+                     (bit<32>)ECMP_BUCKETS);
+            }
+            // CA: ECMP fallback until T26
+        }
     }
 }
 
