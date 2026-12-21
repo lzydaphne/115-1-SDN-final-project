@@ -35,8 +35,11 @@ class ProbeSender(threading.Thread):
             for client in self.leaf_clients:
                 client.packet_out(pkt)
             self.seq += 1
+            now = time.monotonic()
             next_t += self.interval_s
-            self.stop_event.wait(max(0.0, next_t - time.monotonic()))
+            if next_t <= now:
+                next_t = now + self.interval_s
+            self.stop_event.wait(next_t - now)
 
     def stop(self):
         self.stop_event.set()
