@@ -231,6 +231,7 @@ def main():
     with open(os.path.join(out_dir, "config.json"), "w") as f:
         json.dump(cfg, f, indent=2)
 
+    load_start = list(os.getloadavg())     # 共用機器：記下負載，結果可能受 CPU 競爭影響
     setLogLevel("warning")
     net = build_network(topo, debug=a.debug, log_dir=os.path.join(out_dir, "logs"))
     ctrl = None
@@ -281,6 +282,8 @@ def main():
         rows = merge_results(out_dir, topo.host_names())
         summary = summarize(rows, flows, cfg)
         summary["t0"] = t0
+        summary["loadavg_start"] = load_start
+        summary["loadavg_end"] = list(os.getloadavg())
         summary["failure_events"] = failure_events
         summary["tcp_retrans_segs"] = sum(retrans1.get(h, 0) - retrans0.get(h, 0)
                                           for h in retrans1)

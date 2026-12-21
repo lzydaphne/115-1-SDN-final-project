@@ -30,8 +30,8 @@ def expand(matrix, exp):
     runs = []
     for entry in matrix[exp]:
         first, last = entry["seeds"]
-        for mode in entry["modes"]:
-            for seed in range(first, last + 1):
+        for seed in range(first, last + 1):       # modes inner: every mode of a seed runs
+            for mode in entry["modes"]:            # back to back, under similar machine load
                 runs.append({"exp": exp, "config": entry["config"], "mode": mode, "seed": seed})
     return runs
 

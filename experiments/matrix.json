@@ -1,22 +1,127 @@
 {
-  "_doc": "Experiment matrix for experiments/batch.py. Each entry: config x modes x seeds. See docs/results.md.",
-  "e1": [
-    {"config": "experiments/configs/e1_perm2.json", "modes": ["ecmp"], "seeds": [1, 30]}
-  ],
+  "_doc": "Experiment matrix for experiments/batch.py: config x modes x seeds ([first, last]). E1 uses the ECMP runs of e2's perm2 entry. See docs/results.md.",
+  "e1": [],
   "e2": [
-    {"config": "experiments/configs/e1_perm2.json", "modes": ["flowlet", "ca"], "seeds": [1, 30]},
-    {"config": "experiments/configs/e2_a2a.json", "modes": ["ecmp", "flowlet", "ca"], "seeds": [1, 10]}
+    {
+      "config": "experiments/configs/e1_perm2.json",
+      "modes": [
+        "ecmp",
+        "flowlet",
+        "ca"
+      ],
+      "seeds": [
+        1,
+        30
+      ]
+    },
+    {
+      "config": "experiments/configs/e2_perm2_ft50.json",
+      "modes": [
+        "flowlet",
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e2_a2a.json",
+      "modes": [
+        "ecmp",
+        "flowlet",
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    }
   ],
   "e3": [
-    {"config": "experiments/configs/e3_a2a_slow50.json", "modes": ["ecmp", "ca"], "seeds": [1, 10]},
-    {"config": "experiments/configs/e3_a2a_slow50_nocap.json", "modes": ["ca"], "seeds": [1, 10]},
-    {"config": "experiments/configs/e3_a2a_slow25.json", "modes": ["ecmp", "ca"], "seeds": [1, 10]},
-    {"config": "experiments/configs/e3_a2a_slow25_nocap.json", "modes": ["ca"], "seeds": [1, 10]}
+    {
+      "config": "experiments/configs/e3_a2a_slow50.json",
+      "modes": [
+        "ecmp",
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e3_a2a_slow50_nocap.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e3_a2a_slow25.json",
+      "modes": [
+        "ecmp",
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e3_a2a_slow25_nocap.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    }
   ],
   "e4": [
-    {"config": "experiments/configs/e4_local_cp.json", "modes": ["ecmp"], "seeds": [1, 10]},
-    {"config": "experiments/configs/e4_local_dp.json", "modes": ["ca"], "seeds": [1, 10]},
-    {"config": "experiments/configs/e4_remote_cp.json", "modes": ["ecmp"], "seeds": [1, 10]},
-    {"config": "experiments/configs/e4_remote_dp.json", "modes": ["ca"], "seeds": [1, 10]}
+    {
+      "config": "experiments/configs/e4_local_cp.json",
+      "modes": [
+        "ecmp"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e4_local_dp.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e4_remote_cp.json",
+      "modes": [
+        "ecmp"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e4_remote_dp.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    }
   ]
 }
