@@ -1,0 +1,78 @@
+{
+  "name": "e4_remote_dp",
+  "topology": "configs/topologies/exp_4x2.json",
+  "workload": {
+    "pattern": "single",
+    "size_mb": 2.5,
+    "src": "h11",
+    "dst": "h31",
+    "chunks": 10,
+    "chunk_gap_ms": 200,
+    "iterations": 1,
+    "seed": 1
+  },
+  "udp_seq": {
+    "pps": 50,
+    "bytes": 200,
+    "duration_s": 20,
+    "port": 5002,
+    "flows": [
+      {
+        "src": "h11",
+        "dst": "h21",
+        "sport": 41001
+      },
+      {
+        "src": "h12",
+        "dst": "h22",
+        "sport": 41002
+      },
+      {
+        "src": "h21",
+        "dst": "h31",
+        "sport": 41003
+      },
+      {
+        "src": "h22",
+        "dst": "h32",
+        "sport": 41004
+      },
+      {
+        "src": "h31",
+        "dst": "h41",
+        "sport": 41005
+      },
+      {
+        "src": "h32",
+        "dst": "h42",
+        "sport": 41006
+      },
+      {
+        "src": "h41",
+        "dst": "h11",
+        "sport": 41007
+      },
+      {
+        "src": "h42",
+        "dst": "h12",
+        "sport": 41008
+      }
+    ],
+    "sport_seed_offset": 100
+  },
+  "failure": {
+    "link": [
+      "leaf3",
+      "spine1"
+    ],
+    "at_s": 5.0,
+    "restore_at_s": 15.0,
+    "method": "netem"
+  },
+  "warmup_s": 1.0,
+  "timeout_s": 40,
+  "mode": "ca",
+  "controller_args": [
+    "--no-failover"
+  ]
+}
