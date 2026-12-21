@@ -51,6 +51,9 @@ register<bit<48>>(MAX_LEAVES) best_ts;
 /* flowlet 間隔門檻（us），index 0；controller --flowlet-timeout-ms 寫入，0 = 用 FLOWLET_TIMEOUT_US */
 register<bit<48>>(1) flowlet_timeout_us;
 
+/* 路徑多久沒收到 probe 就視為失效（us），index 0；controller --path-timeout-ms 寫入，0 = 用 PATH_TIMEOUT_US */
+register<bit<48>>(1) path_timeout_us;
+
 /* Flowlet table，index = hash(5-tuple) */
 register<bit<48>>(FLOWLET_TABLE_SIZE) flowlet_ts;
 register<bit<9>>(FLOWLET_TABLE_SIZE)  flowlet_port;
@@ -90,13 +93,13 @@ control DreUpdate(in bit<32> port, in bit<32> add, in bit<48> now, out bit<32> u
 /*************************************************************************
  *  CA 模式：評估一條 uplink（P4 沒有迴圈，MyIngress 對 uplink 0..3 各 apply 一次）
  *
- *  alive = 這條路徑在 PATH_TIMEOUT_US 內收過 probe（從沒收過的 index 代表這條 uplink 不存在）
+ *  alive = 這條路徑在 path_timeout 內收過 probe（從沒收過的 index 代表這條 uplink 不存在）
  *  eff   = max(probe 帶回的路徑成本, 本地 uplink 現在的 DRE << cost_shift)
  *          本地那段每個封包都會更新，比 probe 新，所以同一台 leaf 上幾乎同時開始的
  *          兩個 flowlet 也會分到不同 uplink（project-plan.md 3.3 的同步起跑問題）。
  *************************************************************************/
 control EvalUplink(in bit<8> dst_leaf, in bit<9> first_uplink_port, in bit<32> u,
-                   in bit<48> now, out bit<1> alive, out bit<32> eff) {
+                   in bit<48> now, in bit<48> path_timeout, out bit<1> alive, out bit<32> eff) {
     bit<48> ts;
     bit<48> last;
     bit<8>  shift;
@@ -108,7 +111,7 @@ control EvalUplink(in bit<8> dst_leaf, in bit<9> first_uplink_port, in bit<32> u
         path_ts.read(ts, idx);
         path_util.read(eff, idx);
         alive = 0;
-        if (ts != 0 && now - ts <= PATH_TIMEOUT_US) { alive = 1; }
+        if (ts != 0 && now - ts <= path_timeout) { alive = 1; }
 
         port_util.read(local, port);
         port_util_ts.read(last, port);
@@ -183,13 +186,17 @@ control UplinkSelect(inout headers hdr,
                      (bit<32>)ECMP_BUCKETS);
             }
         } else {
+            bit<48> ptimeout;
+            path_timeout_us.read(ptimeout, 0);
+            if (ptimeout == 0) { ptimeout = PATH_TIMEOUT_US; }
+
             if (is_new == 0) {
                 // T27：只檢查釘住的那條 uplink 還有沒有收到 probe（每個封包只讀一個 register）
                 bit<32> pidx = (bit<32>)meta.dst_leaf * MAX_SPINES +
                                (bit<32>)(last_port - meta.first_uplink_port);
                 bit<48> pts;
                 path_ts.read(pts, pidx);
-                if (pts != 0 && now - pts <= PATH_TIMEOUT_US) {
+                if (pts != 0 && now - pts <= ptimeout) {
                     standard_metadata.egress_spec = last_port;      // (a)
                     meta.path_chosen = 1;
                 } else {
@@ -205,10 +212,10 @@ control UplinkSelect(inout headers hdr,
                 // 完整評估只在新 flowlet（或重選）時做，bmv2 每個封包的 CPU 成本才不會太高
                 bit<1>  a0; bit<1>  a1; bit<1>  a2; bit<1>  a3;
                 bit<32> e0; bit<32> e1; bit<32> e2; bit<32> e3;
-                eval0.apply(meta.dst_leaf, meta.first_uplink_port, 0, now, a0, e0);
-                eval1.apply(meta.dst_leaf, meta.first_uplink_port, 1, now, a1, e1);
-                eval2.apply(meta.dst_leaf, meta.first_uplink_port, 2, now, a2, e2);
-                eval3.apply(meta.dst_leaf, meta.first_uplink_port, 3, now, a3, e3);
+                eval0.apply(meta.dst_leaf, meta.first_uplink_port, 0, now, ptimeout, a0, e0);
+                eval1.apply(meta.dst_leaf, meta.first_uplink_port, 1, now, ptimeout, a1, e1);
+                eval2.apply(meta.dst_leaf, meta.first_uplink_port, 2, now, ptimeout, a2, e2);
+                eval3.apply(meta.dst_leaf, meta.first_uplink_port, 3, now, ptimeout, a3, e3);
 
                 // key = eff * 4 + ((u + bucket) & 3)：eff 優先，平手時依 flow 的 hash 輪流
                 bit<2>  r = (bit<2>)meta.ecmp_bucket;

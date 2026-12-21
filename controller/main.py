@@ -50,6 +50,9 @@ def parse_args():
     p.add_argument("--flowlet-timeout-ms", type=float, default=None,
                    help="flowlet gap threshold written to the flowlet_timeout_us register "
                         "(default: FLOWLET_TIMEOUT_US in p4src/include/defines.p4)")
+    p.add_argument("--path-timeout-ms", type=float, default=None,
+                   help="CA: a path with no probe for this long is dead (data-plane failover); "
+                        "written to the path_timeout_us register (default: PATH_TIMEOUT_US)")
     p.add_argument("--no-cost-shift", action="store_true",
                    help="do not write port_cost_shift (CA sees utilisation only, not link capacity)")
     p.add_argument("--failover-interval-ms", type=float, default=50.0,
@@ -80,10 +83,11 @@ def main():
                                    p4info, log_dir=a.out_dir)
         clients[sw].install_pipeline(a.p4info, a.bmv2_json)
     routing.install_all(clients, topo, a.mode, cost_shift=not a.no_cost_shift)
-    if a.flowlet_timeout_ms is not None:
-        for sw in topo.leaves():
-            bmv2_cli.register_write(clients[sw].thrift_port, "flowlet_timeout_us", 0,
-                                    int(a.flowlet_timeout_ms * 1000))
+    for reg, ms in (("flowlet_timeout_us", a.flowlet_timeout_ms),
+                    ("path_timeout_us", a.path_timeout_ms)):
+        if ms is not None:
+            for sw in topo.leaves():
+                bmv2_cli.register_write(clients[sw].thrift_port, reg, 0, int(ms * 1000))
 
     threads = []
     probe_ms = a.probe_interval_ms if a.probe_interval_ms is not None else \
