@@ -300,6 +300,59 @@ port_deltas:
 | t43_perm2_ecmp（預設把 socket buffer 夾在 64 * 1460 bytes） | 18.90782265625 | 24.371766 | 25.901782989501953 |
 | t43_perm2_ecmp_noclamp（`rcv_pkts` = 0） | 19.098964375 | 23.506172 | 26.355371952056885 |
 
+## size_mb 四分之一（t12_perm2_4x2_mb0625）
+
+`experiments/configs/t12_perm2_4x2.json` 的 `size_mb` 是 2.5。新設定 `experiments/configs/t12_perm2_4x2_mb0625.json` 只把 `size_mb` 改成 0.625（2.5 / 4）。拓樸仍是 `configs/topologies/leafspine_4x2.json`。
+
+`python3 -m workload.calibrate report results/t12_perm2_4x2_mb0625_ecmp/20261218-021643` 印出：
+
+```
+# measured
+name: "t12_perm2_4x2_mb0625"
+mode: "ecmp"
+git_commit: "41830b7"
+flows_finished: 32
+flows_expected: 32
+jct_s: 18.76905608177185
+fct_mean_s: 3.8763001250000007
+fct_p50_s: 4.047179
+fct_p99_s: 4.563854
+iter_times_s: [4.564538, 4.88264, 5.463419, 4.86464]
+iter_time_median_s: 4.88264012336731
+flows_with_fct: 32
+fct_min_s: 2.186483
+fct_max_s: 4.563854
+port_deltas:
+  {"bytes_per_s": 139049.7106109325, "d_bytes": 2162223, "d_packets": 2244, "dt_s": 15.549999999999999, "packets_per_s": 144.30868167202573, "port": 1, "switch": "leaf1"}
+  {"bytes_per_s": 158330.86816720257, "d_bytes": 2462045, "d_packets": 2421, "dt_s": 15.549999999999999, "packets_per_s": 155.6913183279743, "port": 2, "switch": "leaf1"}
+  {"bytes_per_s": 167526.1736334405, "d_bytes": 2605032, "d_packets": 2862, "dt_s": 15.549999999999999, "packets_per_s": 184.05144694533763, "port": 3, "switch": "leaf1"}
+  {"bytes_per_s": 182533.27330031517, "d_bytes": 2027032, "d_packets": 1811, "dt_s": 11.105, "packets_per_s": 163.0796938316074, "port": 4, "switch": "leaf1"}
+  {"bytes_per_s": 149877.4919614148, "d_bytes": 2330595, "d_packets": 2294, "dt_s": 15.549999999999999, "packets_per_s": 147.524115755627, "port": 1, "switch": "leaf2"}
+  {"bytes_per_s": 144423.85852090034, "d_bytes": 2245791, "d_packets": 2194, "dt_s": 15.549999999999999, "packets_per_s": 141.09324758842445, "port": 2, "switch": "leaf2"}
+  {"bytes_per_s": 166547.26688102895, "d_bytes": 2589810, "d_packets": 2705, "dt_s": 15.549999999999999, "packets_per_s": 173.9549839228296, "port": 3, "switch": "leaf2"}
+  {"bytes_per_s": 102899.80707395499, "d_bytes": 1600092, "d_packets": 1661, "dt_s": 15.549999999999999, "packets_per_s": 106.81672025723473, "port": 4, "switch": "leaf2"}
+  {"bytes_per_s": 134570.48231511255, "d_bytes": 2092571, "d_packets": 2154, "dt_s": 15.549999999999999, "packets_per_s": 138.52090032154342, "port": 1, "switch": "leaf3"}
+  {"bytes_per_s": 129810.09646302252, "d_bytes": 2018547, "d_packets": 2042, "dt_s": 15.549999999999999, "packets_per_s": 131.31832797427654, "port": 2, "switch": "leaf3"}
+  {"bytes_per_s": 259373.69774919617, "d_bytes": 4033261, "d_packets": 3521, "dt_s": 15.549999999999999, "packets_per_s": 226.4308681672026, "port": 3, "switch": "leaf3"}
+  {"bytes_per_s": 13712.218649517687, "d_bytes": 213225, "d_packets": 729, "dt_s": 15.549999999999999, "packets_per_s": 46.88102893890676, "port": 4, "switch": "leaf3"}
+  {"bytes_per_s": 144135.11254019293, "d_bytes": 2241301, "d_packets": 2213, "dt_s": 15.549999999999999, "packets_per_s": 142.31511254019293, "port": 1, "switch": "leaf4"}
+  {"bytes_per_s": 130542.18649517685, "d_bytes": 2029931, "d_packets": 2192, "dt_s": 15.549999999999999, "packets_per_s": 140.96463022508038, "port": 2, "switch": "leaf4"}
+  {"bytes_per_s": 77686.23794212218, "d_bytes": 1208021, "d_packets": 1499, "dt_s": 15.549999999999999, "packets_per_s": 96.39871382636656, "port": 3, "switch": "leaf4"}
+  {"bytes_per_s": 215871.18971061095, "d_bytes": 3356797, "d_packets": 3019, "dt_s": 15.549999999999999, "packets_per_s": 194.14790996784566, "port": 4, "switch": "leaf4"}
+  {"bytes_per_s": 76752.92604501608, "d_bytes": 1193508, "d_packets": 1732, "dt_s": 15.549999999999999, "packets_per_s": 111.38263665594856, "port": 1, "switch": "spine1"}
+  {"bytes_per_s": 146999.5498392283, "d_bytes": 2285843, "d_packets": 2370, "dt_s": 15.549999999999999, "packets_per_s": 152.411575562701, "port": 2, "switch": "spine1"}
+  {"bytes_per_s": 157602.63665594856, "d_bytes": 2450721, "d_packets": 2331, "dt_s": 15.549999999999999, "packets_per_s": 149.90353697749197, "port": 3, "switch": "spine1"}
+  {"bytes_per_s": 258286.9453376206, "d_bytes": 4016362, "d_packets": 3777, "dt_s": 15.549999999999999, "packets_per_s": 242.89389067524118, "port": 4, "switch": "spine1"}
+  {"bytes_per_s": 211974.79099678458, "d_bytes": 3296208, "d_packets": 2825, "dt_s": 15.549999999999999, "packets_per_s": 181.67202572347267, "port": 1, "switch": "spine2"}
+  {"bytes_per_s": 145128.03858520903, "d_bytes": 2256741, "d_packets": 2037, "dt_s": 15.549999999999999, "packets_per_s": 130.9967845659164, "port": 2, "switch": "spine2"}
+  {"bytes_per_s": 100882.50803858522, "d_bytes": 1568723, "d_packets": 1800, "dt_s": 15.549999999999999, "packets_per_s": 115.7556270096463, "port": 3, "switch": "spine2"}
+  {"bytes_per_s": 22544.259342638452, "d_bytes": 250354, "d_packets": 458, "dt_s": 11.105, "packets_per_s": 41.24268347591175, "port": 4, "switch": "spine2"}
+```
+
+同一輪滿 size 的 `t12_perm2_4x2` 印出 `iter_times_s` [23.436973, 23.964652, 26.263541, 24.105575]，`iter_time_median_s` 24.10557508468628。
+
+size 比是 0.625 / 2.5 = 0.25。iteration time 比是 4.88264012336731 / 24.10557508468628 = 0.2025523185492944。時間比和 size 比不是同一個數。
+
 ## 要在實驗機器上跑的指令
 
 一次只跑一個 Mininet。結束後如果網路清不乾淨，自己執行 `sudo mn -c`（這份環境裡的 agent 不會代跑）。
