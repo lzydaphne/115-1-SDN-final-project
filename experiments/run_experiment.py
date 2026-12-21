@@ -97,6 +97,64 @@ def merge_results(out_dir, hosts):
             w.writerows(rows)
     return rows
 
+def start_udp_seq(net, topo, udp_cfg, out_dir):
+    """Start udp_seq recv on dst hosts and send on src hosts."""
+    default_port = int(udp_cfg.get("port", 5002))
+    pps = float(udp_cfg.get("pps", 500))
+    nbytes = int(udp_cfg.get("bytes", 200))
+    dur = float(udp_cfg["duration_s"])
+    procs = []
+    tmp_files = []
+
+    # 1. 先開 recv（同一個 (dst, port) 只開一次，避免沒有 SO_REUSEPORT 撞 port）
+    recv_seen = set()
+    for f in udp_cfg["flows"]:
+        src, dst = f["src"], f["dst"]
+        port = int(f.get("port", default_port))
+        key = (dst, port)
+        if key in recv_seen:
+            continue
+        recv_seen.add(key)
+        flow_name = f"{src}-{dst}"
+        tmp_path = os.path.join(out_dir, "udp_seq_%s_%d.jsonl" % (dst, port))
+        tmp_files.append(tmp_path)
+        cmd = [sys.executable, "-m", "workload.udp_seq", "recv",
+               "--port", str(port),
+               "--duration-s", str(dur + 2.0),
+               "--flow", flow_name,
+               "-o", tmp_path]
+        procs.append((f"udp-recv-{dst}-{port}", net.get(dst).popen(cmd, cwd=REPO)))
+
+    time.sleep(0.3)  # 等 recv bind 好 port
+
+    # 2. 再開 send
+    for f in udp_cfg["flows"]:
+        src, dst = f["src"], f["dst"]
+        port = int(f.get("port", default_port))
+        dst_ip = net.get(dst).IP()
+        cmd = [sys.executable, "-m", "workload.udp_seq", "send",
+               "--dst", dst_ip,
+               "--port", str(port),
+               "--pps", str(pps),
+               "--bytes", str(nbytes),
+               "--duration-s", str(dur)]
+        if f.get("sport") is not None:
+            cmd += ["--sport", str(f["sport"])]
+        procs.append((f"udp-send-{src}-{dst}", net.get(src).popen(cmd, cwd=REPO)))
+
+    return procs, tmp_files
+
+
+def merge_udp_seq(out_dir, tmp_files):
+    """Merge per-receiver udp_seq jsonl files into udp_seq.jsonl."""
+    if not tmp_files:
+        return
+    merged = os.path.join(out_dir, "udp_seq.jsonl")
+    with open(merged, "w") as out_f:
+        for tp in tmp_files:
+            if os.path.exists(tp):
+                with open(tp) as in_f:
+                    out_f.write(in_f.read())
 
 def git_commit():
     try:
@@ -181,6 +239,8 @@ def main():
                    flows_path, "--t0", str(t0), "--timeout-s", str(cfg["timeout_s"]),
                    "--out", os.path.join(out_dir, "agent_%s.csv" % h)]
             procs[h] = net.get(h).popen(cmd, cwd=REPO)
+        if cfg.get("udp_seq"):
+            udp_procs, udp_tmp_files = start_udp_seq(net, topo, cfg["udp_seq"], out_dir)
         if cfg["failure"]:
             schedule_failure(net, topo, cfg["failure"], t0)
         for h, proc in procs.items():
@@ -189,7 +249,13 @@ def main():
                 print("[%s] agent rc=%s\n%s%s" % (h, proc.returncode,
                                                   out.decode() if out else "",
                                                   err.decode() if err else ""))
-
+        for label, proc in udp_procs:
+            out, err = proc.communicate()
+            if proc.returncode != 0:
+                print("[%s] rc=%s\n%s%s" % (label, proc.returncode,
+                                            out.decode() if out else "",
+                                            err.decode() if err else ""))
+        merge_udp_seq(out_dir, udp_tmp_files)
         rows = merge_results(out_dir, topo.host_names())
         summary = summarize(rows, flows, cfg)
         with open(os.path.join(out_dir, "summary.json"), "w") as f:
