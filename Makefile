@@ -6,7 +6,7 @@ MODE     ?= ecmp
 SUDO_PY  := sudo PATH=$(PATH) python3
 CFG      ?= experiments/configs/ring_4x2.json
 
-.PHONY: build run smoke exp test scope stop clean
+.PHONY: build run smoke exp demo test scope stop clean
 
 build: $(BUILD)/lb.json
 
@@ -25,6 +25,10 @@ smoke: build
 # 跑一個完整實驗，結果在 results/
 exp: build
 	$(SUDO_PY) -m experiments.run_experiment $(CFG) --mode $(MODE)
+
+# 現場 demo：持續的 perm2 流量 + dashboard（http://127.0.0.1:8099/），見 docs/demo.md
+demo: build
+	$(SUDO_PY) -m experiments.demo
 
 # 不需要 root 的快速檢查
 test:
