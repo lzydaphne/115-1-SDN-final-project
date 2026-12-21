@@ -111,7 +111,7 @@ def test_single_pattern_and_e4_config():
     assert cfg["workload"]["chunks"] == 4
     udp = cfg["udp_seq"]
     assert len(udp["flows"]) == 8
-    assert udp["pps"] == 500 and udp["bytes"] == 200
+    assert udp["pps"] == 100 and udp["bytes"] == 200
     assert udp["duration_s"] == 20 and udp["port"] == 5002
     assert all(set(flow) == {"src", "dst", "sport"} for flow in udp["flows"])
     assert cfg["failure"]["at_s"] == 5.0 and cfg["failure"]["restore_at_s"] == 15.0

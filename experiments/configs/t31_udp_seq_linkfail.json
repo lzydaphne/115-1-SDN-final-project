@@ -13,7 +13,7 @@
     "seed": 1
   },
   "udp_seq": {
-    "pps": 500,
+    "pps": 100,
     "bytes": 200,
     "duration_s": 20,
     "port": 5002,
