@@ -40,17 +40,21 @@ make stop
 | `docker/` | Docker 開發環境 | 共用 |
 | `third_party/p4utils/` | vendored p4lang/tutorials utils，不要直接改 | — |
 
-## 目前進度（M0）
+## 目前進度
+
+系統和 E1–E4 都完成了，**結果、參數和每個數字的出處見 [docs/results.md](docs/results.md)**（圖在 `docs/figures/`）。
 
 - [x] leaf-spine 拓樸（含不對稱版本）、bmv2 queue rate 模擬 link 頻寬
-- [x] ECMP baseline（hash bucket 表，controller 可以改 bucket 做 failover）
-- [x] 三種模式 `ecmp` / `flowlet` / `ca` 都能跑（flowlet / ca 的選路還沒寫，會退回 ECMP）
-- [x] Probe 管線：controller PacketOut → leaf → spine → leaf，接收端會記錄 `path_util` / `path_ts`
-- [x] Workload：ring all-reduce / all-to-all / perm2，iteration + think time，seed 固定 5-tuple
-- [x] 端到端實驗 runner：`flows.csv`、`port_stats.csv`、`lb_events.csv`、`summary.json`（JCT、iteration time、FCT）
-- [ ] `TODO(P4)` flowlet 選路、DRE、CA 選路、data-plane failover（T22、T24、T26、T27）
-- [ ] `TODO(CTRL)` control-plane failover、register 監控（T16、T40、T41）
-- [ ] `TODO(WORKLOAD)` 參數校準、UDP 序號流、更多 pattern（T12、T31、T44）
-- [ ] `TODO(EVAL)` 批次實驗、畫圖、E1–E4（T32–T37）
+- [x] ECMP、Flowlet、CA（HULA-lite：probe + DRE + reservation）三種模式
+- [x] Data-plane failover（probe 過期就重選）和 control-plane failover（controller 改 ECMP bucket）
+- [x] Workload：ring all-reduce / all-to-all / perm2 / incast / pipeline、UDP 序號流
+- [x] 實驗 runner、可接續的 batch runner、分析與畫圖
+
+重跑全部實驗：
+
+```bash
+python3 -m experiments.batch e2 e3 e4 e4b      # 約 3.5 小時，中斷後重跑同一行會接著跑
+python3 -m analysis.report                     # 圖和 metrics_summary.csv 寫到 docs/figures/
+```
 
 詳細分工見 [docs/tasks.md](docs/tasks.md)，誰可以改哪些檔案、agent 怎麼協作見 [docs/collaboration.md](docs/collaboration.md)；設計理由、驗收標準、實驗設計見 [docs/plans/project-plan.md](docs/plans/project-plan.md)。協作規則見 [AGENTS.md](AGENTS.md)。
