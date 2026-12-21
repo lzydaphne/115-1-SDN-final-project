@@ -1,0 +1,19 @@
+{
+  "name": "e4_nofail_perm2_pt60",
+  "topology": "configs/topologies/exp_4x2.json",
+  "mode": "ecmp",
+  "workload": {
+    "pattern": "perm2",
+    "size_mb": 0.625,
+    "iterations": 4,
+    "think_s": 0.5,
+    "seed": 1,
+    "rcv_pkts": 0
+  },
+  "warmup_s": 1.0,
+  "timeout_s": 120,
+  "controller_args": [
+    "--path-timeout-ms",
+    "60"
+  ]
+}

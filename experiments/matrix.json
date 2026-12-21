@@ -123,5 +123,67 @@
         10
       ]
     }
+  ],
+  "e4b": [
+    {
+      "config": "experiments/configs/e4_local_dp_pt100.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e4_remote_dp_pt100.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e4_local_dp_pt60.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e4_remote_dp_pt60.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e4_nofail_perm2_pt100.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    },
+    {
+      "config": "experiments/configs/e4_nofail_perm2_pt60.json",
+      "modes": [
+        "ca"
+      ],
+      "seeds": [
+        1,
+        10
+      ]
+    }
   ]
 }
