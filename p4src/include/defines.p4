@@ -44,7 +44,7 @@ const bit<32> EV_NO_ROUTE       = 5; // ipv4_lpm 沒命中而丟棄
 #define FLOWLET_TABLE_SIZE 4096
 
 /* 時間常數，單位 microseconds（bmv2 ingress_global_timestamp 單位是 us） */
-const bit<48> FLOWLET_TIMEOUT_US = 50000;   // flowlet 間隔門檻，TODO(P4) 調參
+const bit<48> FLOWLET_TIMEOUT_US = 200000;  // flowlet 間隔門檻：要大於最大排隊延遲（500 pps x 64 pkts = 128 ms）
 const bit<48> PATH_TIMEOUT_US    = 200000;  // probe 多久沒更新就視為路徑失效（data-plane failover），約 4 個 probe 週期
 const bit<48> DRE_TAU_US         = 131072;  // DRE time constant, 2^17 us
 const bit<8>  DRE_TAU_SHIFT      = 17;      // log2(DRE_TAU_US)
@@ -53,5 +53,10 @@ const bit<8>  DRE_TAU_SHIFT      = 17;      // log2(DRE_TAU_US)
  * 64 B 的 ACK 跟 1500 B 的資料封包佔用一樣多的發送機會，所以 DRE 用「封包數 × 1500」
  * 計算，跟瓶頸用同一個單位。真實網路的容量是 bytes/s，那時改回 packet_length。 */
 const bit<32> DRE_PKT_COST = 1500;
+
+/* T28 reservation：CA 選定 uplink 時先在那個 port 的 DRE 預扣這麼多，
+ * 讓接下來幾十 ms 內開始的 flowlet 看得到「這條已經有人要用」。
+ * 32 個封包 ≈ 滿載時 DRE 穩態值（500 pps x 1500 B x tau）的一半，會跟 DRE 一起衰減。 */
+const bit<32> RESERVE_BYTES = 48000;
 
 #endif

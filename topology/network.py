@@ -39,7 +39,9 @@ DEFAULT_LOG_DIR = os.path.join(REPO, "logs")
 def switch_class(bmv2_exe, log_dir, debug, pcap_dir):
     class ConfiguredSwitch(P4RuntimeSwitch):
         def __init__(self, name, **kwargs):
-            kwargs.update(sw_path=bmv2_exe, json_path=None, cpu_port=CPU_PORT,
+            # 2 priority queues per port: probes use priority 1 so they do not consume the
+            # data queue's set_queue_rate budget (see p4src/lb.p4, "probe priority")
+            kwargs.update(sw_path=bmv2_exe, json_path=None, cpu_port=CPU_PORT, priority_queues=2,
                           log_console=debug, pcap_dump=pcap_dir or False,
                           log_file=os.path.join(log_dir, "%s.log" % name))
             P4RuntimeSwitch.__init__(self, name, **kwargs)

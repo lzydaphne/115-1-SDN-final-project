@@ -48,6 +48,9 @@ register<bit<9>>(MAX_LEAVES)  best_hop;
 register<bit<32>>(MAX_LEAVES) best_util;
 register<bit<48>>(MAX_LEAVES) best_ts;
 
+/* flowlet 間隔門檻（us），index 0；controller --flowlet-timeout-ms 寫入，0 = 用 FLOWLET_TIMEOUT_US */
+register<bit<48>>(1) flowlet_timeout_us;
+
 /* Flowlet table，index = hash(5-tuple) */
 register<bit<48>>(FLOWLET_TABLE_SIZE) flowlet_ts;
 register<bit<9>>(FLOWLET_TABLE_SIZE)  flowlet_port;
@@ -141,6 +144,9 @@ control UplinkSelect(inout headers hdr,
     bit<48> last_ts;
     bit<9>  last_port;
 
+    DreUpdate() dre_reserve;
+    bit<32> reserved;
+
     EvalUplink() eval0;
     EvalUplink() eval1;
     EvalUplink() eval2;
@@ -157,8 +163,11 @@ control UplinkSelect(inout headers hdr,
         flowlet_port.read(last_port, meta.flowlet_idx);
         flowlet_ts.write(meta.flowlet_idx, now);
 
+        bit<48> timeout;
+        flowlet_timeout_us.read(timeout, 0);
+        if (timeout == 0) { timeout = FLOWLET_TIMEOUT_US; }
         bit<1> is_new = 1;
-        if (last_port != 0 && now - last_ts <= FLOWLET_TIMEOUT_US) { is_new = 0; }
+        if (last_port != 0 && now - last_ts <= timeout) { is_new = 0; }
 
         if (meta.lb_mode != LB_MODE_CA) {
             if (is_new == 0) {
@@ -174,22 +183,13 @@ control UplinkSelect(inout headers hdr,
                      (bit<32>)ECMP_BUCKETS);
             }
         } else {
-            bit<1>  a0; bit<1>  a1; bit<1>  a2; bit<1>  a3;
-            bit<32> e0; bit<32> e1; bit<32> e2; bit<32> e3;
-            eval0.apply(meta.dst_leaf, meta.first_uplink_port, 0, now, a0, e0);
-            eval1.apply(meta.dst_leaf, meta.first_uplink_port, 1, now, a1, e1);
-            eval2.apply(meta.dst_leaf, meta.first_uplink_port, 2, now, a2, e2);
-            eval3.apply(meta.dst_leaf, meta.first_uplink_port, 3, now, a3, e3);
-
             if (is_new == 0) {
-                // T27：釘住的 uplink 還活著就照舊，否則立刻重選
-                bit<9> u_pin = last_port - meta.first_uplink_port;
-                bit<1> pin_alive = 0;
-                if (u_pin == 0) { pin_alive = a0; }
-                else if (u_pin == 1) { pin_alive = a1; }
-                else if (u_pin == 2) { pin_alive = a2; }
-                else if (u_pin == 3) { pin_alive = a3; }
-                if (pin_alive == 1) {
+                // T27：只檢查釘住的那條 uplink 還有沒有收到 probe（每個封包只讀一個 register）
+                bit<32> pidx = (bit<32>)meta.dst_leaf * MAX_SPINES +
+                               (bit<32>)(last_port - meta.first_uplink_port);
+                bit<48> pts;
+                path_ts.read(pts, pidx);
+                if (pts != 0 && now - pts <= PATH_TIMEOUT_US) {
                     standard_metadata.egress_spec = last_port;      // (a)
                     meta.path_chosen = 1;
                 } else {
@@ -201,6 +201,14 @@ control UplinkSelect(inout headers hdr,
             if (is_new == 1) {
                 meta.new_flowlet = 1;
                 lb_event_counter.count(EV_NEW_FLOWLET);
+
+                // 完整評估只在新 flowlet（或重選）時做，bmv2 每個封包的 CPU 成本才不會太高
+                bit<1>  a0; bit<1>  a1; bit<1>  a2; bit<1>  a3;
+                bit<32> e0; bit<32> e1; bit<32> e2; bit<32> e3;
+                eval0.apply(meta.dst_leaf, meta.first_uplink_port, 0, now, a0, e0);
+                eval1.apply(meta.dst_leaf, meta.first_uplink_port, 1, now, a1, e1);
+                eval2.apply(meta.dst_leaf, meta.first_uplink_port, 2, now, a2, e2);
+                eval3.apply(meta.dst_leaf, meta.first_uplink_port, 3, now, a3, e3);
 
                 // key = eff * 4 + ((u + bucket) & 3)：eff 優先，平手時依 flow 的 hash 輪流
                 bit<2>  r = (bit<2>)meta.ecmp_bucket;
@@ -228,6 +236,8 @@ control UplinkSelect(inout headers hdr,
                 if (found == 1) {
                     standard_metadata.egress_spec = meta.first_uplink_port + best_u;  // (b)
                     meta.path_chosen = 1;
+                    dre_reserve.apply((bit<32>)standard_metadata.egress_spec, RESERVE_BYTES,
+                                      now, reserved);                             // T28
                 } else {
                     lb_event_counter.count(EV_ALL_STALE);           // (c) 退回 ECMP 表
                 }
@@ -333,6 +343,13 @@ control MyIngress(inout headers hdr,
         meta.path_chosen = 0;
         meta.new_flowlet = 0;
         switch_cfg.apply();
+
+        /* probe priority：bmv2 的容量是 set_queue_rate（packets/s），64 B 的 probe 會跟
+         * 1500 B 的資料封包佔一樣多的名額（50 ms probe 約吃掉 17% 容量）。真實網路 probe
+         * 只占約 0.5% 頻寬，所以 probe 走 priority 1 的 queue，不占資料 queue 的名額。 */
+        if (hdr.probe.isValid()) {
+            standard_metadata.priority = 1;
+        }
 
         /* ---------- controller 注入的 probe：origin leaf 往所有 uplink 送 ---------- */
         if (hdr.packet_out.isValid()) {
