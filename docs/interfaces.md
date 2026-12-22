@@ -102,6 +102,7 @@ Probe 會設 `standard_metadata.priority = 1`。交換器用 `--priority-queues 
 - `deps` 裡的 flow 必須是 sender 自己送的或自己收的（sender 本地就能知道它們有沒有完成）。
 - `iter`：第幾個 iteration（`build_flows` 產生，後面的 iteration 在本地 barrier 加上 `think_s` 之後才開始）。
 - `sport`：固定的 TCP source port（`null` 時由 kernel 選）。同一個 seed 在不同模式下 5-tuple 完全相同，可以成對比較。
+- `rcv_pkts`（可選）：送收兩端 socket buffer 的上限，單位是 MSS（1460 B）個數。沒填時是 64；`0` 表示不限制。實驗設定都用 `0`，因為 64 會讓單一條 flow 跑不滿 link（見 `docs/results.md`）。
 - 新 pattern 只要寫「一個 iteration」的函式並加進 `PATTERNS`，iteration、think time、seed 都由 `workload.collectives.build_flows` 處理。
 
 ### 實驗設定（`experiments/configs/*.json`）
